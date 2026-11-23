@@ -4,16 +4,26 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Claude Code skills (`.claude/skills/<name>/SKILL.md`), custom commands (`.claude/commands/**/*.md`) and subagents (`.claude/agents/**/*.md`) are scanned. ACD001 and ACD011 apply as for other text files.
+- ACD002 checks the commands Claude Code runs from these files at full severity: dynamic context commands (`` !`cmd` `` and ` ```! ` blocks), `command:` lines in `hooks` and `mcpServers` frontmatter, and `Bash(...)` entries in `allowed-tools`.
+- ACD012 (new): `allowed-tools` that pre-approves every shell command in a skill or command, and subagents with `permissionMode: bypassPermissions`.
+- New configuration kinds in reports: `claude-skill`, `claude-command`, `claude-agent`.
+- Claude Code plugins: inside a directory with `.claude-plugin/plugin.json`, the plugin's `hooks/hooks.json`, `skills/`, `commands/` and `agents/` are scanned. ACD002 checks plugin hooks, inline manifest hooks and MCP servers, and marketplace `"source": "command"` install commands; ACD003, ACD004 and ACD006 check inline plugin MCP servers. New kinds `claude-plugin-manifest`, `claude-plugin-hooks` and `claude-marketplace`.
+- ACD008 reports invalid JSON in plugin files and a plugin `hooks.json` without the `"hooks"` wrapper, which Claude Code fails to load.
+- Exec-form hooks (`command` plus `args`) are checked as one command line, in settings and plugins.
+
+### Fixed
+
+- ACD007 no longer compares MCP servers of different projects or plugins in one repository. It now compares `.mcp.json`, `.cursor/mcp.json` and `.vscode/mcp.json` of the same directory, which are the files clients load together.
+
 ## [0.2.0] - 2026-12-25
 
 ### Added
 
 - `--format sarif` for `scan` and `check-mcp`: a SARIF 2.1.0 log for GitHub code scanning, with GitHub `security-severity` scores, line-independent fingerprints and baseline state. Paths are relative to the working directory, so scans of a sub-directory map to the right files. See `docs/sarif.md`.
 - `check-mcp --output <file>`.
-- Claude Code skills (`.claude/skills/<name>/SKILL.md`), custom commands (`.claude/commands/**/*.md`) and subagents (`.claude/agents/**/*.md`) are scanned. ACD001 and ACD011 apply as for other text files.
-- ACD002 checks the commands Claude Code runs from these files at full severity: dynamic context commands (`` !`cmd` `` and ` ```! ` blocks), `command:` lines in `hooks` and `mcpServers` frontmatter, and `Bash(...)` entries in `allowed-tools`.
-- ACD012 (new): `allowed-tools` that pre-approves every shell command in a skill or command, and subagents with `permissionMode: bypassPermissions`.
-- New configuration kinds in reports: `claude-skill`, `claude-command`, `claude-agent`.
 - ACD001 detects every GitLab token prefix in GitLab's [token prefix table](https://docs.gitlab.com/security/tokens/#token-prefixes), not only `glpat-`: `gloas-`, `gldt-`, `glrt-`, `glrtr-`, `glcbt-`, `gljsrt-`, `glptt-`, `glft-`, `glimt-`, `glagent-`, `glwt-`, `glsoat-`, `glffct-` and `glhcat-` tokens (pattern `gitlab-other-token`), and `_gitlab_session=` cookie values (pattern `gitlab-session-cookie`). Reports show only the prefix.
 - Each rule in `docs/rules.md` has a stable anchor (`#acd001` and so on).
 
