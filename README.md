@@ -163,7 +163,7 @@ agentconfig-doctor rules                      # list every rule
 
 Formats were checked against the official Claude Code, Cursor and VS Code documentation in October 2026. Field-level details and sources are in [docs/supported-formats.md](docs/supported-formats.md).
 
-Other JSON files are never treated as agent configuration. **Home-directory configuration (for example `~/.claude.json`, `~/.cursor/mcp.json` or `~/.claude/settings.json`) is not scanned unless you explicitly pass that path**, and the tool never walks your home directory on its own.
+Other JSON files are never treated as agent configuration. **Home-directory configuration whose format matches the table above (for example `~/.cursor/mcp.json` or `~/.claude/settings.json`) is not scanned unless you explicitly pass that path**, and the tool never walks your home directory on its own. `~/.claude.json` is not a supported format yet (see #24).
 
 ## Rules
 
