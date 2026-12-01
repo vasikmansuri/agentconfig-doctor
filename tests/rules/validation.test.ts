@@ -134,6 +134,40 @@ describe('ACD005 invalid MCP configuration', () => {
       '"inputs" must be an array.',
     ]);
   });
+
+  it('accepts the plugin bare-map layout (top level is the server map)', () => {
+    const findings = analyze({
+      '.mcp.json': json({
+        firebase: { command: 'npx', args: ['-y', 'firebase-tools@latest', 'mcp'] },
+        remote: { type: 'http', url: 'https://x.dev/mcp' },
+      }),
+    });
+    expect(byRule(findings, 'ACD005')).toEqual([]);
+  });
+
+  it('still validates servers defined in the bare-map layout', () => {
+    expect(
+      messages({ '.mcp.json': json({ bad: { type: 'http', url: 'not a url' } }) }, 'ACD005'),
+    ).toEqual(['Server "bad" has an invalid URL.']);
+  });
+
+  it('does not mistake other top-level objects for a bare server map', () => {
+    expect(
+      messages({ '.mcp.json': json({ name: 'my-plugin', version: '1.0.0' }) }, 'ACD005')[0],
+    ).toMatch(/Missing "mcpServers" object, so no servers are defined/);
+  });
+
+  it('reports an empty URL as a low-severity placeholder note', () => {
+    const findings = byRule(
+      analyze({ '.mcp.json': mcp({ gmail: { type: 'http', url: '' } }) }),
+      'ACD005',
+    );
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({ severity: 'low' });
+    expect(findings[0]!.message).toBe(
+      'Server "gmail" has an empty URL (placeholder or disabled server?).',
+    );
+  });
 });
 
 describe('ACD007 duplicate server names', () => {
