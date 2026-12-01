@@ -13,6 +13,7 @@ Sources: <https://code.claude.com/docs/en/mcp>, <https://code.claude.com/docs/en
 - **Location:** project root. AgentConfig Doctor also checks `.mcp.json` files in sub-directories (monorepos), because Claude Code reads the one at the root of whichever directory it is started in.
 - **Parsing:** strict JSON. Comments and trailing commas are reported as errors.
 - **Structure:** `{ "mcpServers": { "<name>": <server> } }`
+- **Plugin layout:** `.mcp.json` files shipped inside Claude Code plugins may instead use the "bare map" layout, `{ "<name>": <server> }` with no `mcpServers` wrapper (Anthropic's official plugins ship this shape). The bare map is accepted for `.mcp.json`, and its entries are validated and scanned like wrapped servers.
 - **Server fields:**
   - `type`: `stdio`, `http`, `sse`, `ws`, or `streamable-http` (an alias of `http`). Claude Code treats an entry with `url` but no `type` as stdio and rejects it; ACD005 reports this.
   - stdio: `command` (string), `args` (string array), `env` (object of strings).

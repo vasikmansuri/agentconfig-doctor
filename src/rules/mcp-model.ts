@@ -42,19 +42,45 @@ export function normaliseTransport(type: unknown, def: Record<string, unknown>):
   return 'unknown';
 }
 
-/** Returns the server definitions of a parsed MCP document. */
-export function getMcpServers(doc: ConfigDocument): McpServer[] {
-  if (!isMcpDocument(doc) || !isRecord(doc.value)) return [];
-  const key = serversKey(doc.kind);
-  const container = doc.value[key];
-  if (!isRecord(container)) return [];
+/** Fields that mark a top-level entry as a server definition in the bare-map layout. */
+const SERVER_DEFINITION_FIELDS = [
+  'command',
+  'url',
+  'type',
+  'args',
+  'env',
+  'headers',
+  'envFile',
+  'cwd',
+] as const;
+
+/** True when a value is shaped like an MCP server definition. */
+export function looksLikeServerDefinition(value: unknown): boolean {
+  return isRecord(value) && SERVER_DEFINITION_FIELDS.some((field) => field in value);
+}
+
+/**
+ * True when the top level of a document is itself the server map: the
+ * "bare map" layout Anthropic's official plugins ship in their `.mcp.json`
+ * files, with no wrapper object.
+ */
+export function isBareServerMap(root: Record<string, unknown>): boolean {
+  const values = Object.values(root);
+  return values.length > 0 && values.every(looksLikeServerDefinition);
+}
+
+function toMcpServers(
+  doc: JsonDocument & { kind: 'claude-mcp' | 'cursor-mcp' | 'vscode-mcp' },
+  container: Record<string, unknown>,
+  prefix: JsonPath,
+): McpServer[] {
   return Object.entries(container).map(([name, def]) => {
     const record = isRecord(def) ? def : {};
     return {
       doc,
       name,
       def,
-      path: [key, name],
+      path: [...prefix, name],
       transport: normaliseTransport(record.type, record),
       command: typeof record.command === 'string' ? record.command : undefined,
       args: Array.isArray(record.args)
@@ -65,6 +91,19 @@ export function getMcpServers(doc: ConfigDocument): McpServer[] {
       headers: isRecord(record.headers) ? record.headers : {},
     };
   });
+}
+
+/** Returns the server definitions of a parsed MCP document. */
+export function getMcpServers(doc: ConfigDocument): McpServer[] {
+  if (!isMcpDocument(doc) || !isRecord(doc.value)) return [];
+  const key = serversKey(doc.kind);
+  const container = doc.value[key];
+  if (isRecord(container)) return toMcpServers(doc, container, [key]);
+  // Plugin bare-map layout: the top level is the server map (Claude Code only).
+  if (doc.kind === 'claude-mcp' && isBareServerMap(doc.value)) {
+    return toMcpServers(doc, doc.value, []);
+  }
+  return [];
 }
 
 export function allMcpServers(docs: readonly ConfigDocument[]): McpServer[] {
