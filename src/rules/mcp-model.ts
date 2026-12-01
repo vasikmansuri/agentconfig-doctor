@@ -28,6 +28,54 @@ export function isMcpDocument(
   return doc.format === 'json' && MCP_KINDS.includes(doc.kind);
 }
 
+/** Fields that mark a top-level entry as a server definition in the bare-map layout. */
+const SERVER_DEFINITION_FIELDS = [
+  'command',
+  'url',
+  'type',
+  'args',
+  'env',
+  'headers',
+  'envFile',
+  'cwd',
+] as const;
+
+/** True when a value is shaped like an MCP server definition. */
+export function looksLikeServerDefinition(value: unknown): boolean {
+  return isRecord(value) && SERVER_DEFINITION_FIELDS.some((field) => field in value);
+}
+
+/**
+ * True when the top level of a document is itself the server map: the
+ * "bare map" layout Anthropic's official plugins ship in their `.mcp.json`
+ * files, with no wrapper object.
+ */
+export function isBareServerMap(rootValue: Record<string, unknown>): boolean {
+  const values = Object.values(rootValue);
+  return values.length > 0 && values.every(looksLikeServerDefinition);
+}
+
+const PLUGIN_MANIFEST_SUFFIX = '/.claude-plugin/plugin.json';
+
+/**
+ * True when `doc` sits in a Claude Code plugin root: a directory that also
+ * holds a `.claude-plugin/plugin.json` manifest, as evidenced by a
+ * claude-plugin-manifest document in the same scan. The bare-map layout is
+ * only accepted there; a bare map anywhere else is reported as a missing
+ * wrapper, because at a project root it more likely means no servers load.
+ */
+export function isAtPluginRoot(doc: ConfigDocument, docs: readonly ConfigDocument[]): boolean {
+  const dir = doc.path.includes('/') ? doc.path.slice(0, doc.path.lastIndexOf('/')) : '';
+  return docs.some((other) => {
+    if (other.kind !== 'claude-plugin-manifest') return false;
+    if (other.path === '.claude-plugin/plugin.json') return dir === '';
+    return (
+      other.path.endsWith(PLUGIN_MANIFEST_SUFFIX) &&
+      other.path.slice(0, -PLUGIN_MANIFEST_SUFFIX.length) === dir
+    );
+  });
+}
+
 export function normaliseTransport(type: unknown, def: Record<string, unknown>): Transport {
   if (typeof type === 'string') {
     const t = type.toLowerCase();
@@ -48,9 +96,21 @@ export function normaliseTransport(type: unknown, def: Record<string, unknown>):
  * `mcpServers` in marketplace plugin entries. Paths and bundles referenced by
  * a manifest are not followed.
  */
-function serverContainers(doc: JsonDocument): JsonPath[] {
+function serverContainers(doc: JsonDocument, docs: readonly ConfigDocument[]): JsonPath[] {
   if (!isRecord(doc.value)) return [];
-  if (isMcpDocument(doc)) return [[serversKey(doc.kind)]];
+  if (isMcpDocument(doc)) {
+    // Bare-map layout: the top level is the server map. Only accepted at a
+    // plugin root (see isAtPluginRoot); otherwise the wrapper is missing.
+    if (
+      doc.kind === 'claude-mcp' &&
+      !isRecord(doc.value[serversKey(doc.kind)]) &&
+      isBareServerMap(doc.value) &&
+      isAtPluginRoot(doc, docs)
+    ) {
+      return [[]];
+    }
+    return [[serversKey(doc.kind)]];
+  }
   if (doc.kind === 'claude-plugin-manifest') return [['mcpServers']];
   if (doc.kind === 'claude-marketplace' && Array.isArray(doc.value.plugins)) {
     return doc.value.plugins.map((_, i): JsonPath => ['plugins', i, 'mcpServers']);
@@ -69,9 +129,12 @@ function valueAt(root: unknown, path: JsonPath): unknown {
 }
 
 /** Returns the server definitions of a parsed MCP document or plugin file. */
-export function getMcpServers(doc: ConfigDocument): McpServer[] {
+export function getMcpServers(
+  doc: ConfigDocument,
+  docs: readonly ConfigDocument[] = [doc],
+): McpServer[] {
   if (doc.format !== 'json') return [];
-  return serverContainers(doc).flatMap((containerPath) => {
+  return serverContainers(doc, docs).flatMap((containerPath) => {
     const container = valueAt(doc.value, containerPath);
     return isRecord(container) ? serversIn(doc, container, containerPath) : [];
   });
@@ -102,7 +165,7 @@ function serversIn(
 }
 
 export function allMcpServers(docs: readonly ConfigDocument[]): McpServer[] {
-  return docs.flatMap(getMcpServers);
+  return docs.flatMap((doc) => getMcpServers(doc, docs));
 }
 
 /** Command line as a single string, for pattern matching only (never executed). */

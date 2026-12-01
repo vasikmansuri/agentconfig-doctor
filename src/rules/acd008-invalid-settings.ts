@@ -204,7 +204,7 @@ function validateSettings(doc: JsonDocument, ctx: RuleContext): RuleFinding[] {
   const mcpPath = projectDir ? `${projectDir}/.mcp.json` : '.mcp.json';
   const mcpDoc = ctx.documents.find((d) => d.path === mcpPath && d.kind === 'claude-mcp');
   if (mcpDoc && mcpDoc.format === 'json' && mcpDoc.parseErrors.length === 0) {
-    const known = new Set(getMcpServers(mcpDoc).map((s) => s.name));
+    const known = new Set(getMcpServers(mcpDoc, ctx.documents).map((s) => s.name));
     for (const entry of enabled) {
       if (!known.has(entry.value)) {
         add(

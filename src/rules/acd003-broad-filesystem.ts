@@ -94,7 +94,7 @@ export const broadFilesystem: Rule = {
     };
 
     for (const doc of ctx.documents) {
-      for (const server of getMcpServers(doc)) {
+      for (const server of getMcpServers(doc, ctx.documents)) {
         if (server.command === undefined) continue;
         const isContainer = ['docker', 'podman'].includes(basenameOf(server.command));
         const mounts = isContainer ? dockerMountSources(server.args) : [];
