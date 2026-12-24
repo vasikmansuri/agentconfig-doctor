@@ -40,21 +40,30 @@ describe('ACD001 exposed credentials', () => {
   });
 
   it('reports vendor API keys in MCP env blocks once, under ACD001', () => {
-    const keys = [fake.notion(), fake.tavily(), fake.perplexity()];
+    const keys = [
+      fake.notion(),
+      fake.tavily(),
+      fake.perplexity(),
+      fake.supabaseSecret(),
+      `AccountName=prodacct;AccountKey=${fake.azureAccountKey()}`,
+    ];
     const findings = analyze({
       '.mcp.json': mcp({
         notion: { command: 'notion-mcp', env: { NOTION_TOKEN: keys[0] } },
         tavily: { command: 'tavily-mcp', env: { TAVILY_API_KEY: keys[1] } },
         perplexity: { command: 'pplx-mcp', env: { PERPLEXITY_API_KEY: keys[2] } },
+        supabase: { command: 'supabase-mcp', env: { SUPABASE_SECRET_KEY: keys[3] } },
+        azure: { command: 'azure-mcp', env: { AZURE_STORAGE_CONNECTION_STRING: keys[4] } },
       }),
     });
     expect(
       byRule(findings, 'ACD001')
         .map((f) => f.evidence)
         .sort(),
-    ).toEqual(['ntn_****', 'pplx-****', 'tvly-****']);
+    ).toEqual(['****', 'ntn_****', 'pplx-****', 'sb_secret_****', 'tvly-****']);
     expect(byRule(findings, 'ACD004')).toHaveLength(0);
-    for (const key of keys) expect(JSON.stringify(findings)).not.toContain(key);
+    const out = JSON.stringify(findings);
+    for (const key of keys) expect(out).not.toContain(key.slice(key.indexOf('=') + 1));
   });
 
   it('scans every supported file kind, including prose', () => {
