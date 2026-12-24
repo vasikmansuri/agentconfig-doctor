@@ -10,6 +10,7 @@ import { RULES, type Rule } from '../rules/index.js';
 import type {
   ConfigDocument,
   ConfigKind,
+  CredentialFile,
   DoctorConfig,
   Finding,
   SkippedFile,
@@ -26,6 +27,8 @@ export interface AnalyzeOptions {
   baselinePermissions?: PermissionSnapshot | undefined;
   /** Restrict to these rule IDs. */
   ruleIds?: readonly string[];
+  /** Credential files found by name during discovery; enables ACD013. */
+  credentialFiles?: readonly CredentialFile[];
 }
 
 export interface ScanOptions extends DiscoveryOptions, AnalyzeOptions {
@@ -82,6 +85,7 @@ export function analyzeDocuments(
   const ctx = {
     documents,
     config,
+    credentialFiles: options.credentialFiles ?? [],
     baselinePermissions: options.baselinePermissions,
     currentPermissions: permissions,
   };
@@ -159,7 +163,10 @@ export async function scan(target: string, options: ScanOptions = {}): Promise<S
     files.push({ path: file.path, kind: file.kind });
   }
 
-  const analysis = analyzeDocuments(documents, options);
+  const analysis = analyzeDocuments(documents, {
+    ...options,
+    credentialFiles: discovery.credentialFiles,
+  });
   skipped.sort((a, b) => cmp(a.path, b.path));
   return {
     root: discovery.root,

@@ -7,11 +7,11 @@ const ESCAPE = /[.+^${}()|[\]\\]/g;
  * anywhere in the tree, mirroring .gitignore behaviour. A pattern that matches
  * a directory also matches everything below it.
  */
-export function globToRegExp(pattern: string): RegExp {
+export function globToRegExp(pattern: string, options: { anchored?: boolean } = {}): RegExp {
   let p = pattern.replace(/\\/g, '/').trim();
   if (p.startsWith('./')) p = p.slice(2);
   if (p.endsWith('/')) p = p.slice(0, -1);
-  const anchored = p.includes('/');
+  const anchored = options.anchored === true || p.includes('/');
   let re = '';
   for (let i = 0; i < p.length; i++) {
     const ch = p[i] as string;
@@ -41,6 +41,6 @@ export function globToRegExp(pattern: string): RegExp {
 }
 
 export function createMatcher(patterns: readonly string[]): (path: string) => boolean {
-  const regexes = patterns.filter((p) => p.trim() !== '').map(globToRegExp);
+  const regexes = patterns.filter((p) => p.trim() !== '').map((p) => globToRegExp(p));
   return (path) => regexes.some((r) => r.test(path));
 }

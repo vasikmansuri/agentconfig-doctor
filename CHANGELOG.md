@@ -16,6 +16,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - ACD008 reports invalid JSON in plugin files and a plugin `hooks.json` without the `"hooks"` wrapper, which Claude Code fails to load.
 - Exec-form hooks (`command` plus `args`) are checked as one command line, in settings and plugins.
 - Remote and submodule URLs are checked for credentials. The scan reads `.git/config` (only that file inside `.git`) and `.gitmodules`, and ACD001 reports tokens and passwords in `url`, `pushurl`, `insteadOf` and `http.extraHeader` settings. Agents print these URLs when they run `git remote -v`, which copies the token into the session. New kind `git-config`; `--no-git-config` skips `.git/config`.
+- ACD013 (new): a credential file (`.env`, private keys, `.npmrc`, `credentials.json`, `secrets/` and similar) in a project with Claude Code settings that no `Read` rule in `permissions.deny` covers. Files are recognised by name and never read. The finding suggests the deny rule to add and points to the Bash sandbox's `denyRead` for routes a deny rule does not cover.
 - Each rule in `docs/rules.md` has a stable anchor (`#acd001` and so on).
 
 ### Fixed

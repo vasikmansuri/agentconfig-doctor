@@ -2,6 +2,7 @@ import type {
   Confidence,
   ConfigDocument,
   ConfigKind,
+  CredentialFile,
   DoctorConfig,
   Severity,
   SourceLocation,
@@ -11,6 +12,8 @@ import type { PermissionSnapshot } from '../baseline/snapshot.js';
 export interface RuleContext {
   documents: readonly ConfigDocument[];
   config: DoctorConfig;
+  /** Credential files and directories found by name; their content is never read. */
+  credentialFiles: readonly CredentialFile[];
   /** Permission snapshot from a baseline, when one was supplied. */
   baselinePermissions?: PermissionSnapshot | undefined;
   /** Permission snapshot of the current scan. */
