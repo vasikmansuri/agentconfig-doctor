@@ -24,7 +24,7 @@ Every finding has a 16-hex-digit `fingerprint` derived from the rule ID, the fil
 
 ### ACD001 Potential exposed credential (up to critical)
 
-Matches documented vendor token formats (GitHub classic and fine-grained, GitLab, AWS key IDs and secret-key assignments, Anthropic, OpenAI-style `sk-`, Slack tokens and webhooks, Stripe live and test keys, Google API keys, npm, Hugging Face), PEM private keys, JWTs, passwords embedded in URLs (`scheme://user:pass@host`) and literal `Bearer` tokens. Variable references (`${VAR}`, `$VAR`, `{{VAR}}`) and obvious placeholders (`xxxx`, `<token>`, `your-...`, `EXAMPLE`, `changeme`) are ignored. Applies to every supported file, including prose.
+Matches documented vendor token formats (GitHub classic and fine-grained, GitLab, AWS key IDs and secret-key assignments, Anthropic, OpenAI-style `sk-`, Slack tokens and webhooks, Stripe live and test keys, Google API keys, npm, Hugging Face), PEM private keys, JWTs, passwords embedded in URLs (`scheme://user:pass@host`) and literal `Bearer` tokens. Variable references (`${VAR}`, `$VAR`, `{{VAR}}`) and obvious placeholders (`xxxx`, `<token>`, `your-...`, `EXAMPLE`, `changeme`) are ignored. Applies to every supported file, including prose. In git config files (`.git/config`, `.gitmodules`) only URL settings are checked, and the finding explains that agents print remote URLs with `git remote -v`; see [supported formats](supported-formats.md#git-configuration).
 
 <a id="acd002"></a>
 

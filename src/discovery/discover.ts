@@ -13,6 +13,11 @@ export interface DiscoveryOptions {
   exclude?: readonly string[];
   maxFileSize?: number;
   maxEntries?: number;
+  /**
+   * Read `.git/config` inside each `.git` directory the walk meets (default
+   * true). Only that one file is read; the walk never descends into `.git`.
+   */
+  gitConfig?: boolean;
 }
 
 export interface DiscoveryResult {
@@ -101,6 +106,33 @@ export async function discover(
   let visited = 0;
   let truncated = false;
 
+  /**
+   * Adds `<gitDir>/config` when it is a regular file. A `.git` *file*
+   * (worktrees, submodules) never reaches here, and a symlinked config is not
+   * followed.
+   */
+  const addGitConfig = async (gitDir: string): Promise<void> => {
+    const rel = `${gitDir}/config`;
+    if ((include && !include(rel)) || exclude(rel)) return;
+    const abs = path.join(root, rel);
+    let info;
+    try {
+      info = await lstat(abs);
+    } catch {
+      return; // no config file: nothing to check
+    }
+    if (info.isSymbolicLink()) {
+      skipped.push({ path: rel, reason: 'symlinked git config not followed' });
+      return;
+    }
+    if (!info.isFile()) return;
+    if (info.size > maxFileSize) {
+      skipped.push({ path: rel, reason: sizeReason(info.size, maxFileSize) });
+      return;
+    }
+    files.push({ path: rel, absolutePath: abs, kind: 'git-config' });
+  };
+
   const walk = async (
     relDir: string,
     depth: number,
@@ -142,6 +174,9 @@ export async function discover(
       const abs = path.join(root, rel);
 
       if (entry.isDirectory()) {
+        if (entry.name === '.git' && options.gitConfig !== false && !exclude(rel)) {
+          await addGitConfig(rel);
+        }
         if (DEFAULT_IGNORED_DIRS.has(entry.name) || exclude(rel)) continue;
         await walk(rel, depth + 1, pluginRoot);
         continue;

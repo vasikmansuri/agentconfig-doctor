@@ -105,6 +105,19 @@ describe('scan command', () => {
     expect((await cli(['scan', dir, '--max-file-size', 'abc'])).code).toBe(EXIT.USAGE);
   });
 
+  it('checks .git/config remote URLs unless --no-git-config is given', async () => {
+    const token = fake.github();
+    const dir = await makeTree({
+      '.git/config': `[remote "origin"]\n\turl = https://bot:${token}@github.com/org/repo.git\n`,
+    });
+    const scanned = await cli(['scan', dir, '--format', 'json']);
+    expect(scanned.code).toBe(EXIT.FINDINGS);
+    expect(parse(scanned.stdout).findings.map((f) => f.file)).toEqual(['.git/config']);
+    expect(scanned.stdout + scanned.stderr).not.toContain(token);
+    const skipped = await cli(['scan', dir, '--no-git-config']);
+    expect(skipped.code).toBe(EXIT.OK);
+  });
+
   it('applies an explicit config file and rejects invalid ones', async () => {
     const dir = await makeTree({
       '.mcp.json': mcp({ fs: { command: 'node', args: ['s.js', '/'] } }),

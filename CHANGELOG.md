@@ -15,6 +15,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Claude Code plugins: inside a directory with `.claude-plugin/plugin.json`, the plugin's `hooks/hooks.json`, `skills/`, `commands/` and `agents/` are scanned. ACD002 checks plugin hooks, inline manifest hooks and MCP servers, and marketplace `"source": "command"` install commands; ACD003, ACD004 and ACD006 check inline plugin MCP servers. New kinds `claude-plugin-manifest`, `claude-plugin-hooks` and `claude-marketplace`.
 - ACD008 reports invalid JSON in plugin files and a plugin `hooks.json` without the `"hooks"` wrapper, which Claude Code fails to load.
 - Exec-form hooks (`command` plus `args`) are checked as one command line, in settings and plugins.
+- Remote and submodule URLs are checked for credentials. The scan reads `.git/config` (only that file inside `.git`) and `.gitmodules`, and ACD001 reports tokens and passwords in `url`, `pushurl`, `insteadOf` and `http.extraHeader` settings. Agents print these URLs when they run `git remote -v`, which copies the token into the session. New kind `git-config`; `--no-git-config` skips `.git/config`.
 - Each rule in `docs/rules.md` has a stable anchor (`#acd001` and so on).
 
 ### Fixed

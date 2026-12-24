@@ -93,6 +93,16 @@ Source: <https://code.visualstudio.com/docs/copilot/reference/mcp-configuration>
 - Predefined variables such as `${workspaceFolder}`, `${userHome}`, `${env:NAME}` and `${/}` ([variables reference](https://code.visualstudio.com/docs/reference/variables-reference)).
 - `inputs`: an array of `{ type, id, description, password }`. Every `${input:<id>}` reference must match a declared input; ACD005 reports undefined ones.
 
+## Git configuration
+
+Sources: <https://git-scm.com/docs/git-config>, <https://git-scm.com/docs/gitmodules>.
+
+Not agent configuration, but agents read it. When an agent runs `git remote -v` or `git config --list`, every remote URL is printed into the session, including a token embedded as `https://user:<token>@host/...`.
+
+- **Files:** `.git/config` inside each `.git` directory the scan meets, and `.gitmodules`. Only `.git/config` is read; the scan never descends into `.git`. A `.git` _file_ (worktrees, submodules) and a symlinked `.git/config` are skipped. `--no-git-config` turns off reading `.git/config`; `.gitmodules` is still checked, because it is committed.
+- **What is checked:** ACD001 only, and only in settings that hold URLs or headers: `remote.<name>.url`, `remote.<name>.pushurl`, `submodule.<name>.url`, `url.<base>.insteadOf`, `url.<base>.pushInsteadOf`, the `<base>` URL of `[url "<base>"]` and `[http "<url>"]` sections, and `http.extraHeader`. Other settings are ignored.
+- **Parsing:** line-based. Section headers in both the `[section "subsection"]` and the older `[section.subsection]` form; keys are case-insensitive.
+
 ## Not supported (yet)
 
 - User-level and enterprise files such as `~/.claude.json`, `~/.claude/settings.json` and managed settings. A user-level file can be scanned by passing its path explicitly when its format matches one above (for example `~/.cursor/mcp.json`).
@@ -107,4 +117,4 @@ Source: <https://code.visualstudio.com/docs/copilot/reference/mcp-configuration>
 | Maximum directory entries | 200,000 | API option only   |
 | Maximum directory depth   | 40      | none              |
 
-Directories skipped by default: `node_modules`, `.git`, `.hg`, `.svn`, `dist`, `build`, `out`, `coverage`, `.next`, `.nuxt`, `.turbo`, `.cache`, `.venv`, `venv`, `__pycache__`, `target`, `vendor`. To scan inside one of them, pass it as the scan path.
+Directories skipped by default: `node_modules`, `.git`, `.hg`, `.svn`, `dist`, `build`, `out`, `coverage`, `.next`, `.nuxt`, `.turbo`, `.cache`, `.venv`, `venv`, `__pycache__`, `target`, `vendor`. To scan inside one of them, pass it as the scan path. The one exception is `.git/config`, which is read without descending further into `.git` (see [Git configuration](#git-configuration)).

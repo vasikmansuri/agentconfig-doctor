@@ -67,6 +67,7 @@ export function classifyPath(
   const parent = segments.at(-2);
   if (base === undefined) return undefined;
 
+  if (base === '.gitmodules' || (base === 'config' && parent === '.git')) return 'git-config';
   if (base === '.mcp.json') return 'claude-mcp';
   if (base === 'mcp.json' && parent === '.cursor') return 'cursor-mcp';
   if (base === 'mcp.json' && parent === '.vscode') return 'vscode-mcp';
