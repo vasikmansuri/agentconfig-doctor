@@ -128,6 +128,52 @@ describe('redaction', () => {
   });
 });
 
+describe('vendor tokens with dot-separated segments', () => {
+  const dotted = fake.gitlabDotted();
+  const tail = dotted.slice(dotted.indexOf('.'));
+
+  it('matches the whole token, including every segment', () => {
+    const [m] = findSecrets(`{"token": "${dotted}"}`);
+    expect(m!.pattern.id).toBe('gitlab-token');
+    expect(m!.secret).toBe(dotted);
+  });
+
+  it('redacts the segments too, in a remote URL with credentials', () => {
+    const url = `https://some.user:${dotted}@gitlab.com/org/repo.git`;
+    const scrubbed = scrubSecrets(url);
+    expect(scrubbed).toBe('https://some.user:glpat-****@gitlab.com/org/repo.git');
+    expect(scrubbed).not.toContain(tail);
+    expect(findSecrets(url)).toHaveLength(1);
+  });
+
+  it('does not consume a dot that ends a sentence', () => {
+    const plain = fake.gitlab();
+    expect(scrubSecrets(`The token is ${plain}. Rotate it.`)).toBe(
+      'The token is glpat-****. Rotate it.',
+    );
+    expect(scrubSecrets(`${plain}.`)).toBe('glpat-****.');
+  });
+
+  it('stops at characters that cannot be part of a token', () => {
+    expect(scrubSecrets(`${dotted}/path`)).toBe('glpat-****/path');
+    expect(scrubSecrets(`"${dotted}",`)).toBe('"glpat-****",');
+    expect(scrubSecrets(`${fake.gitlab()}..x`)).toBe('glpat-****..x');
+  });
+
+  it('leaves patterns without a distinctive prefix unchanged', () => {
+    const [m] = findSecrets(fake.jwt());
+    expect(m!.secret).toBe(fake.jwt());
+    expect(findSecrets('postgres://admin:Hunter2Hunter2@db.internal/x')[0]?.secret).toBe(
+      'Hunter2Hunter2',
+    );
+  });
+
+  it('never shows more than the public prefix', () => {
+    const [m] = findSecrets(dotted);
+    expect(redactSecret(m!.secret, m!.pattern)).toBe('glpat-****');
+  });
+});
+
 describe('value helpers', () => {
   it('recognises variable references', () => {
     for (const v of [
