@@ -22,6 +22,15 @@ export function loadDocument(kind: ConfigKind, path: string, text: string): Conf
       return parseJsonDocument(kind, path, text, { jsonc: false });
     case 'vscode-mcp':
       return parseJsonDocument(kind, path, text, { jsonc: true });
+    case 'git-config':
+      return {
+        kind,
+        path,
+        text,
+        format: 'text',
+        locateOffset: createOffsetLocator(text),
+        locate: () => undefined,
+      };
     case 'cursor-rule':
     case 'instructions':
     case 'claude-skill':

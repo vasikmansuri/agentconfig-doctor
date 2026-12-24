@@ -38,13 +38,14 @@ export const hiddenUnicode: Rule = {
   severity: 'high',
   description:
     'Detects bidirectional-override, Unicode tag and zero-width characters in agent configuration and instruction files.',
-  appliesTo: CONFIG_KINDS,
+  appliesTo: CONFIG_KINDS.filter((k) => k !== 'git-config'),
   why: 'Invisible and direction-changing characters make the text a human reviewer sees differ from the text an agent or parser reads. They have been used to hide instructions in agent rule files and to disguise code in reviews.',
   remediation:
     'Remove the characters (many editors can reveal them, or search for U+202A-U+202E, U+2066-U+2069, U+200B, U+2060 and U+E0000-U+E007F). Treat a file from an untrusted source that contains them with suspicion.',
   check(ctx) {
     const findings: RuleFinding[] = [];
     for (const doc of ctx.documents) {
+      if (doc.kind === 'git-config') continue;
       const hits = new Map<string, { count: number; first: number; codePoints: Set<number> }>();
       let offset = 0;
       for (const ch of doc.text) {
