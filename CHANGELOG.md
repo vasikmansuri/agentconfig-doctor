@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - `--format sarif` for `scan` and `check-mcp`: a SARIF 2.1.0 log for GitHub code scanning, with GitHub `security-severity` scores, line-independent fingerprints and baseline state. Paths are relative to the working directory, so scans of a sub-directory map to the right files. See `docs/sarif.md`.
 - `check-mcp --output <file>`.
+- ACD001 detects every GitLab token prefix in GitLab's [token prefix table](https://docs.gitlab.com/security/tokens/#token-prefixes), not only `glpat-`: `gloas-`, `gldt-`, `glrt-`, `glrtr-`, `glcbt-`, `gljsrt-`, `glptt-`, `glft-`, `glimt-`, `glagent-`, `glwt-`, `glsoat-`, `glffct-` and `glhcat-` tokens (pattern `gitlab-other-token`), and `_gitlab_session=` cookie values (pattern `gitlab-session-cookie`). Reports show only the prefix.
 - Each rule in `docs/rules.md` has a stable anchor (`#acd001` and so on).
 
 ### Fixed
