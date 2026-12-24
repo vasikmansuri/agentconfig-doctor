@@ -1,8 +1,9 @@
 import { lstat, readdir, readFile, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
-import type { DiscoveredFile, SkippedFile } from '../types/index.js';
+import type { CredentialFile, DiscoveredFile, SkippedFile } from '../types/index.js';
 import { createMatcher } from '../util/glob.js';
 import { classifyPath, DEFAULT_IGNORED_DIRS } from './classify.js';
+import { CREDENTIAL_DIR_NAMES, isCredentialFileName } from './credential-files.js';
 
 export const DEFAULT_MAX_FILE_SIZE = 1024 * 1024; // 1 MiB
 export const DEFAULT_MAX_ENTRIES = 200_000;
@@ -25,6 +26,8 @@ export interface DiscoveryResult {
   root: string;
   files: DiscoveredFile[];
   skipped: SkippedFile[];
+  /** Credential files and directories found by name (never read). */
+  credentialFiles: CredentialFile[];
   /** True when the directory walk stopped early at `maxEntries`. */
   truncated: boolean;
 }
@@ -83,6 +86,7 @@ export async function discover(
         root,
         files: [],
         skipped: [{ path: display, reason: sizeReason(info.size, maxFileSize) }],
+        credentialFiles: [],
         truncated: false,
       };
     }
@@ -90,6 +94,7 @@ export async function discover(
       root,
       files: [{ path: display, absolutePath: real, kind }],
       skipped: [],
+      credentialFiles: [],
       truncated: false,
     };
   }
@@ -103,6 +108,7 @@ export async function discover(
   const maxEntries = options.maxEntries ?? DEFAULT_MAX_ENTRIES;
   const files: DiscoveredFile[] = [];
   const skipped: SkippedFile[] = [];
+  const credentialFiles: CredentialFile[] = [];
   let visited = 0;
   let truncated = false;
 
@@ -178,10 +184,16 @@ export async function discover(
           await addGitConfig(rel);
         }
         if (DEFAULT_IGNORED_DIRS.has(entry.name) || exclude(rel)) continue;
+        if (CREDENTIAL_DIR_NAMES.has(entry.name))
+          credentialFiles.push({ path: rel, directory: true });
         await walk(rel, depth + 1, pluginRoot);
         continue;
       }
 
+      // Recorded by name only, for ACD013; the file is never opened.
+      if (isCredentialFileName(entry.name) && !exclude(rel)) {
+        credentialFiles.push({ path: rel, directory: false });
+      }
       const kind = classifyPath(rel, { pluginRoot });
       if (entry.isSymbolicLink()) {
         let target: string;
@@ -233,7 +245,8 @@ export async function discover(
   await walk('', 0, undefined);
   files.sort(byPath);
   skipped.sort(byPath);
-  return { root, files, skipped, truncated };
+  credentialFiles.sort(byPath);
+  return { root, files, skipped, credentialFiles, truncated };
 }
 
 const PLUGIN_COMPONENT_DEPTH = 6;
