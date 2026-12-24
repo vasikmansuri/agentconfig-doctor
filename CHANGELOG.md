@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- `--format sarif` for `scan` and `check-mcp`: a SARIF 2.1.0 log for GitHub code scanning, with GitHub `security-severity` scores, line-independent fingerprints and baseline state. Paths are relative to the working directory, so scans of a sub-directory map to the right files. See `docs/sarif.md`.
+- `check-mcp --output <file>`.
+- Each rule in `docs/rules.md` has a stable anchor (`#acd001` and so on).
+
 ### Fixed
 
 - Redaction: vendor tokens followed by dot-separated segments, such as GitLab tokens of the form `glpat-<payload>.<nn>.<suffix>`, were redacted only up to the first dot, so the rest of the token appeared in every report format. Matches now extend over those segments. Findings for such tokens get a new fingerprint, so a baseline reports them once as new and `baseline update` accepts them again.
