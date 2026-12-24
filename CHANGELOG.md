@@ -13,6 +13,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Claude Code plugins: inside a directory with `.claude-plugin/plugin.json`, the plugin's `hooks/hooks.json`, `skills/`, `commands/` and `agents/` are scanned. ACD002 checks plugin hooks, inline manifest hooks and MCP servers, and marketplace `"source": "command"` install commands; ACD003, ACD004 and ACD006 check inline plugin MCP servers. New kinds `claude-plugin-manifest`, `claude-plugin-hooks` and `claude-marketplace`.
 - ACD008 reports invalid JSON in plugin files and a plugin `hooks.json` without the `"hooks"` wrapper, which Claude Code fails to load.
 - Exec-form hooks (`command` plus `args`) are checked as one command line, in settings and plugins.
+- ACD001 detects Notion (`ntn_`), Tavily (`tvly-`) and Perplexity (`pplx-`) API keys, PyPI tokens (`pypi-`), Supabase secret keys (`sb_secret_`) and Azure Storage account keys (`AccountKey=` in connection strings, except the storage emulator account). These are often pasted into MCP server `env` blocks. Each prefix is taken from the vendor's own documentation (linked in `docs/rules.md`). Other prefixes seen in practice (Groq, xAI, Linear, Figma, Atlassian, SendGrid, Google OAuth, Docker Hub, DigitalOcean, Supabase `sbp_`) are not added, because their vendors do not document them.
 
 ### Fixed
 
@@ -25,7 +26,6 @@ All notable changes to this project are documented here. The format follows [Kee
 - `--format sarif` for `scan` and `check-mcp`: a SARIF 2.1.0 log for GitHub code scanning, with GitHub `security-severity` scores, line-independent fingerprints and baseline state. Paths are relative to the working directory, so scans of a sub-directory map to the right files. See `docs/sarif.md`.
 - `check-mcp --output <file>`.
 - ACD001 detects every GitLab token prefix in GitLab's [token prefix table](https://docs.gitlab.com/security/tokens/#token-prefixes), not only `glpat-`: `gloas-`, `gldt-`, `glrt-`, `glrtr-`, `glcbt-`, `gljsrt-`, `glptt-`, `glft-`, `glimt-`, `glagent-`, `glwt-`, `glsoat-`, `glffct-` and `glhcat-` tokens (pattern `gitlab-other-token`), and `_gitlab_session=` cookie values (pattern `gitlab-session-cookie`). Reports show only the prefix.
-- ACD001 detects Notion (`ntn_`), Tavily (`tvly-`) and Perplexity (`pplx-`) API keys, which are often pasted into MCP server `env` blocks. Each prefix is taken from the vendor's own documentation (linked in `docs/rules.md`). Other prefixes seen in practice (Groq, xAI, Linear, Figma, Atlassian) are not added, because their vendors do not document them.
 - Each rule in `docs/rules.md` has a stable anchor (`#acd001` and so on).
 
 ### Fixed

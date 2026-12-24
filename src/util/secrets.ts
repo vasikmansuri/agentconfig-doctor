@@ -212,6 +212,37 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
     keepPrefix: 5,
   },
   {
+    // Format and minimum length from https://docs.pypi.org/api/secrets/
+    id: 'pypi-token',
+    distinctivePrefix: true,
+    name: 'PyPI API token',
+    regex: /\bpypi-[A-Za-z0-9_-]{85,}/,
+    severity: 'critical',
+    confidence: 'high',
+    keepPrefix: 5,
+  },
+  {
+    // https://supabase.com/docs/guides/api/api-keys (secret keys bypass row-level security)
+    id: 'supabase-secret-key',
+    distinctivePrefix: true,
+    name: 'Supabase secret key',
+    regex: /\bsb_secret_[A-Za-z0-9_-]{20,}/,
+    severity: 'critical',
+    confidence: 'high',
+    keepPrefix: 10,
+  },
+  {
+    // https://learn.microsoft.com/en-us/azure/storage/common/storage-configure-connection-string
+    // The local storage emulator account (devstoreaccount1) uses a key Microsoft
+    // publishes, so it is not reported.
+    id: 'azure-storage-account-key',
+    name: 'Azure Storage account key',
+    regex: /(?<!AccountName=devstoreaccount1;)\bAccountKey=([A-Za-z0-9+/]{40,}={0,2})/,
+    group: 1,
+    severity: 'critical',
+    confidence: 'high',
+  },
+  {
     id: 'jwt',
     name: 'JSON Web Token',
     regex: /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/,
