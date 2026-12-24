@@ -27,6 +27,9 @@ describe('classifyPath', () => {
     ['CLAUDE.local.md', 'instructions'],
     ['docs/AGENTS.md', 'instructions'],
     ['.cursorrules', 'instructions'],
+    ['.git/config', 'git-config'],
+    ['vendor/lib/.git/config', 'git-config'],
+    ['.gitmodules', 'git-config'],
   ])('%s -> %s', (p, kind) => {
     expect(classifyPath(p)).toBe(kind);
   });
@@ -232,5 +235,46 @@ describe('isWithin', () => {
     expect(isWithin(root, path.resolve('/a/b/../c'))).toBe(false);
     expect(isWithin(root, path.resolve('/a/bc'))).toBe(false);
     expect(isWithin(root, path.resolve('/a/b/..c'))).toBe(true);
+  });
+});
+
+describe('git config discovery', () => {
+  it('reads .git/config and .gitmodules but nothing else inside .git', async () => {
+    const root = await makeTree({
+      '.git/config': '[core]\n',
+      '.git/HEAD': 'ref: refs/heads/main\n',
+      '.git/hooks/config': 'not read',
+      '.git/modules/lib/config': 'not read',
+      '.gitmodules': '[submodule "lib"]\n',
+      'nested/.git/config': '[core]\n',
+      'worktree/.git': 'gitdir: ../.git/worktrees/w\n',
+    });
+    const { files } = await discover(root);
+    expect(files.map((f) => [f.path, f.kind])).toEqual([
+      ['.git/config', 'git-config'],
+      ['.gitmodules', 'git-config'],
+      ['nested/.git/config', 'git-config'],
+    ]);
+  });
+
+  it('skips .git/config with gitConfig: false or a matching --exclude', async () => {
+    const root = await makeTree({ '.git/config': '[core]\n', '.mcp.json': '{}' });
+    expect((await discover(root, { gitConfig: false })).files.map((f) => f.path)).toEqual([
+      '.mcp.json',
+    ]);
+    expect((await discover(root, { exclude: ['.git'] })).files.map((f) => f.path)).toEqual([
+      '.mcp.json',
+    ]);
+  });
+
+  it.skipIf(isWindows)('does not follow a symlinked .git/config', async () => {
+    const root = await makeTree({ 'elsewhere/config': '[core]\n', '.git/HEAD': 'x' });
+    await symlink(path.join(root, 'elsewhere/config'), path.join(root, '.git/config'));
+    const result = await discover(root);
+    expect(result.files).toEqual([]);
+    expect(result.skipped).toContainEqual({
+      path: '.git/config',
+      reason: 'symlinked git config not followed',
+    });
   });
 });

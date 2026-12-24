@@ -163,6 +163,7 @@ agentconfig-doctor rules                      # list every rule
 | Agent instructions   | `CLAUDE.md`, `CLAUDE.local.md`, `AGENTS.md`, `.cursorrules`                                                                   | text                        |
 | Claude Code skills   | `.claude/skills/*/SKILL.md`, `.claude/commands/**/*.md`, `.claude/agents/**/*.md`                                             | text + frontmatter          |
 | Claude Code plugins  | `.claude-plugin/plugin.json`, plugin `hooks/hooks.json`, `skills/`, `commands/`, `agents/`; `.claude-plugin/marketplace.json` | strict JSON, text           |
+| Git remote URLs      | `.git/config`, `.gitmodules` (URL settings only, ACD001 only; `--no-git-config` skips `.git/config`)                          | git config, line-based      |
 
 Formats were checked against the official Claude Code, Cursor and VS Code documentation in October 2026. Field-level details and sources are in [docs/supported-formats.md](docs/supported-formats.md).
 
@@ -261,7 +262,7 @@ Configuration is **only** read from a file you pass with `--config`. It is never
 }
 ```
 
-Other options: `--include <glob>`, `--exclude <glob>` (both repeatable), `--max-file-size <bytes>` (default 1 MiB), `--verbose`, `--no-color`.
+Other options: `--include <glob>`, `--exclude <glob>` (both repeatable), `--max-file-size <bytes>` (default 1 MiB), `--no-git-config`, `--verbose`, `--no-color`.
 
 ## Security model and privacy
 

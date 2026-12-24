@@ -4,7 +4,7 @@ AgentConfig Doctor reads configuration from repositories you may not trust. This
 
 ## What the tool does
 
-1. Walks the given directory (or reads the given file) and selects files by path only.
+1. Walks the given directory (or reads the given file) and selects files by path only. Inside each `.git` directory it reads exactly one file, `.git/config`, to check remote URLs for credentials (`--no-git-config` turns this off); git itself is never run.
 2. Reads each selected file as UTF-8 text, within size limits.
 3. Parses JSON/JSONC and Cursor frontmatter into an in-memory model.
 4. Runs deterministic, pattern-based rules over that model.
