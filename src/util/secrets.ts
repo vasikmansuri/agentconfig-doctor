@@ -181,6 +181,37 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
     keepPrefix: 3,
   },
   {
+    // https://developers.notion.com/guides/authorization/credential-security
+    id: 'notion-token',
+    distinctivePrefix: true,
+    name: 'Notion API token',
+    regex: /\bntn_[A-Za-z0-9]{20,}\b/,
+    severity: 'high',
+    confidence: 'high',
+    keepPrefix: 4,
+  },
+  {
+    // https://docs.tavily.com/documentation/quickstart
+    id: 'tavily-api-key',
+    distinctivePrefix: true,
+    name: 'Tavily API key',
+    regex: /\btvly-[A-Za-z0-9_-]{20,}\b/,
+    severity: 'high',
+    confidence: 'high',
+    keepPrefix: 5,
+  },
+  {
+    // https://docs.perplexity.ai/docs/admin/api-key-management
+    // Letters and digits only, so model IDs such as `pplx-<name>-latest` never match.
+    id: 'perplexity-api-key',
+    distinctivePrefix: true,
+    name: 'Perplexity API key',
+    regex: /\bpplx-[A-Za-z0-9]{20,}\b/,
+    severity: 'high',
+    confidence: 'high',
+    keepPrefix: 5,
+  },
+  {
     id: 'jwt',
     name: 'JSON Web Token',
     regex: /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/,

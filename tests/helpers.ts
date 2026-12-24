@@ -67,6 +67,9 @@ export const fake = {
   /** A GitLab token with any prefix from the table except `glpat-`, e.g. `gitlabOther('rt')`. */
   gitlabOther: (kind: string) => ['gl', kind, '-', rep('Qz7Wx3Kp9Lm2', 26)].join(''),
   gitlabSession: () => ['_gitlab', '_session=', rep('a3f9c2e17b4d', 32)].join(''),
+  notion: () => ['nt', 'n_', rep('4Qz7Wx3Kp9Lm2', 46)].join(''),
+  tavily: () => ['tv', 'ly-', 'dev-', rep('Qz7Wx3Kp9Lm2', 32)].join(''),
+  perplexity: () => ['pp', 'lx-', rep('Qz7Wx3Kp9Lm2', 48)].join(''),
   anthropic: () => ['sk-', 'ant-', 'api03-', rep('Qz7Wx3Kp9Lm2', 40)].join(''),
   openai: () => ['sk-', 'proj-', rep('Qz7Wx3Kp9Lm2', 40)].join(''),
   aws: () => ['AK', 'IA', rep('QZ7WX3KP9LM2', 16)].join(''),
