@@ -21,6 +21,24 @@ describe('ACD001 exposed credentials', () => {
     expect(JSON.stringify(findings)).not.toContain(token);
   });
 
+  it('reports GitLab runner tokens and session cookies once each, fully redacted', () => {
+    const runner = fake.gitlabOther('rt');
+    const cookie = fake.gitlabSession();
+    const cookieValue = cookie.slice(cookie.indexOf('=') + 1);
+    const findings = analyze({
+      '.mcp.json': mcp({
+        gitlab: { command: 'gitlab-mcp', env: { GITLAB_RUNNER_TOKEN: runner } },
+        web: { type: 'http', url: 'https://x.dev/mcp', headers: { Cookie: cookie } },
+      }),
+    });
+    const acd001 = byRule(findings, 'ACD001');
+    expect(acd001.map((f) => f.evidence).sort()).toEqual(['****', 'glrt-****']);
+    expect(byRule(findings, 'ACD004')).toHaveLength(0);
+    const out = JSON.stringify(findings);
+    expect(out).not.toContain(runner);
+    expect(out).not.toContain(cookieValue);
+  });
+
   it('scans every supported file kind, including prose', () => {
     const secret = fake.anthropic();
     const findings = analyze({

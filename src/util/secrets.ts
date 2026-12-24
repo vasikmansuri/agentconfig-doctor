@@ -81,6 +81,28 @@ export const SECRET_PATTERNS: readonly SecretPattern[] = [
     keepPrefix: 6,
   },
   {
+    // Every other prefix in GitLab's token prefix table:
+    // https://docs.gitlab.com/security/tokens/#token-prefixes
+    // `glrtr-` is listed before `glrt-` so the longer prefix wins.
+    id: 'gitlab-other-token',
+    distinctivePrefix: true,
+    name: 'GitLab token',
+    regex:
+      /\b(?:gloas|gldt|glrtr|glrt|glcbt|gljsrt|glptt|glft|glimt|glagent|glwt|glsoat|glffct|glhcat)-[A-Za-z0-9_-]{20,}\b/,
+    severity: 'critical',
+    confidence: 'high',
+    keepPrefix: (s) => s.indexOf('-') + 1,
+  },
+  {
+    // `_gitlab_session=` is the documented session cookie prefix (same table).
+    id: 'gitlab-session-cookie',
+    name: 'GitLab session cookie',
+    regex: /\b_gitlab_session=([A-Za-z0-9_-]{20,})/,
+    group: 1,
+    severity: 'critical',
+    confidence: 'high',
+  },
+  {
     id: 'anthropic-api-key',
     distinctivePrefix: true,
     name: 'Anthropic API key',

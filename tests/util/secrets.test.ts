@@ -14,6 +14,7 @@ const cases: [string, string][] = [
   ['github-token', fake.github()],
   ['github-fine-grained-token', fake.githubFineGrained()],
   ['gitlab-token', fake.gitlab()],
+  ['gitlab-other-token', fake.gitlabOther('rt')],
   ['anthropic-api-key', fake.anthropic()],
   ['openai-api-key', fake.openai()],
   ['aws-access-key-id', fake.aws()],
@@ -40,6 +41,7 @@ describe('findSecrets', () => {
       'aws-secret-access-key',
       'url-credentials',
       'bearer-token',
+      'gitlab-session-cookie',
     ]);
     for (const p of SECRET_PATTERNS) expect(tested.has(p.id), p.id).toBe(true);
   });
@@ -171,6 +173,78 @@ describe('vendor tokens with dot-separated segments', () => {
   it('never shows more than the public prefix', () => {
     const [m] = findSecrets(dotted);
     expect(redactSecret(m!.secret, m!.pattern)).toBe('glpat-****');
+  });
+});
+
+describe('GitLab token prefixes', () => {
+  // Every prefix in https://docs.gitlab.com/security/tokens/#token-prefixes
+  // except glpat-, which has its own pattern.
+  const kinds = [
+    'oas',
+    'dt',
+    'rt',
+    'rtr',
+    'cbt',
+    'jsrt',
+    'ptt',
+    'ft',
+    'imt',
+    'agent',
+    'wt',
+    'soat',
+    'ffct',
+    'hcat',
+  ];
+
+  it.each(kinds)('detects gl%s- tokens', (kind) => {
+    const token = fake.gitlabOther(kind);
+    const [m] = findSecrets(`{"env": {"GITLAB_TOKEN": "${token}"}}`);
+    expect(m!.pattern.id).toBe('gitlab-other-token');
+    expect(m!.secret).toBe(token);
+  });
+
+  it.each(kinds)('keeps only the gl%s- prefix when redacting', (kind) => {
+    const token = fake.gitlabOther(kind);
+    const [m] = findSecrets(token);
+    expect(redactSecret(m!.secret, m!.pattern)).toBe(`gl${kind}-****`);
+    expect(scrubSecrets(`token ${token} here`)).toBe(`token gl${kind}-**** here`);
+  });
+
+  it('does not report unknown prefixes, short payloads or the bare prefix', () => {
+    const payload = fake.gitlabOther('rt').slice('glrt-'.length);
+    expect(findSecrets(['gl', 'xyz-', payload].join(''))).toHaveLength(0);
+    expect(findSecrets(['gl', 'rt-', 'Qz7Wx3Kp9'].join(''))).toHaveLength(0);
+    expect(findSecrets('Runner tokens start with glrt- or glrtr-.')).toHaveLength(0);
+  });
+
+  it('reads glrtr- as one prefix, not glrt- followed by r', () => {
+    const [m] = findSecrets(fake.gitlabOther('rtr'));
+    expect(redactSecret(m!.secret, m!.pattern)).toBe('glrtr-****');
+  });
+
+  it('redacts a runner token in a remote URL, including dotted segments', () => {
+    const token = `${fake.gitlabOther('dt')}.01.${'k3m9q2x7a'}`;
+    const url = `https://deploy:${token}@gitlab.com/org/repo.git`;
+    expect(findSecrets(url)).toHaveLength(1);
+    expect(scrubSecrets(url)).toBe('https://deploy:gldt-****@gitlab.com/org/repo.git');
+  });
+
+  it('detects the session cookie and redacts the whole value', () => {
+    const cookie = fake.gitlabSession();
+    const value = cookie.slice(cookie.indexOf('=') + 1);
+    const header = `Cookie: ${cookie}; other=1`;
+    const [m] = findSecrets(header);
+    expect(m!.pattern.id).toBe('gitlab-session-cookie');
+    expect(m!.secret).toBe(value);
+    const scrubbed = scrubSecrets(header);
+    expect(scrubbed).not.toContain(value);
+    expect(scrubbed).toContain('_gitlab_session=');
+  });
+
+  it('ignores session cookie placeholders and references', () => {
+    expect(findSecrets('_gitlab_session=${GITLAB_SESSION}')).toHaveLength(0);
+    expect(findSecrets('_gitlab_session=<your-session-cookie>')).toHaveLength(0);
+    expect(findSecrets('_gitlab_session=short')).toHaveLength(0);
   });
 });
 

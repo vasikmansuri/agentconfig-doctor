@@ -64,6 +64,9 @@ export const fake = {
   gitlab: () => ['gl', 'pat-', rep('Qz7Wx3Kp9Lm2', 20)].join(''),
   /** A GitLab token with dot-separated segments after the payload. */
   gitlabDotted: () => ['gl', 'pat-', rep('Qz7Wx3Kp9Lm2', 38), '.01.', rep('k3m9q2x7a', 9)].join(''),
+  /** A GitLab token with any prefix from the table except `glpat-`, e.g. `gitlabOther('rt')`. */
+  gitlabOther: (kind: string) => ['gl', kind, '-', rep('Qz7Wx3Kp9Lm2', 26)].join(''),
+  gitlabSession: () => ['_gitlab', '_session=', rep('a3f9c2e17b4d', 32)].join(''),
   anthropic: () => ['sk-', 'ant-', 'api03-', rep('Qz7Wx3Kp9Lm2', 40)].join(''),
   openai: () => ['sk-', 'proj-', rep('Qz7Wx3Kp9Lm2', 40)].join(''),
   aws: () => ['AK', 'IA', rep('QZ7WX3KP9LM2', 16)].join(''),
