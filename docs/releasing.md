@@ -56,8 +56,13 @@ npm publish --access public    # asks for a 2FA one-time password
 
 ## GitHub release
 
+Create a GitHub release for every tag, with that version's `CHANGELOG.md` section as the notes:
+
 ```bash
-gh release create v0.1.1 --title "v0.1.1" --notes "See CHANGELOG.md for details."
+v=0.1.1
+awk -v v="$v" 'index($0, "## [" v "]") == 1 {f=1; next} f && /^(## )?\[/ {exit} f' CHANGELOG.md > /tmp/notes.md
+printf '\nInstall: `npm install -g @vasikmansuri/agentconfig-doctor@%s`\n' "$v" >> /tmp/notes.md
+gh release create "v$v" --verify-tag --title "v$v" --notes-file /tmp/notes.md
 ```
 
-No files need to be attached; the npm package is the distribution artifact.
+Check the notes on the release page afterwards. No files need to be attached; the npm package is the distribution artifact.
