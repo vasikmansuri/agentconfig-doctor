@@ -204,6 +204,20 @@ export function isPlaceholderValue(value: string): boolean {
   return value.trim() === '' || PLACEHOLDER.test(value.trim());
 }
 
+/**
+ * Dot-separated segments directly after a vendor token. Some vendors append
+ * them (for example GitLab tokens of the form `glpat-<payload>.<nn>.<suffix>`),
+ * and the vendor patterns stop at the first dot. A trailing dot that ends a
+ * sentence is not followed by a token character, so it is not consumed.
+ */
+const DOTTED_TAIL = /(?:\.[A-Za-z0-9_-]+)+/y;
+
+/** End of a vendor token match, extended over any directly following dot segments. */
+function extendOverDottedTail(text: string, end: number): number {
+  DOTTED_TAIL.lastIndex = end;
+  return DOTTED_TAIL.exec(text) ? DOTTED_TAIL.lastIndex : end;
+}
+
 /** Finds credential-like strings in arbitrary text. Matches never overlap. */
 export function findSecrets(text: string): SecretMatch[] {
   const matches: SecretMatch[] = [];
@@ -227,9 +241,12 @@ export function findSecrets(text: string): SecretMatch[] {
       ) {
         continue;
       }
-      const [start, end] = span;
+      const start = span[0];
+      // Redact a vendor token to its real end, not only up to the first dot.
+      const end = pattern.distinctivePrefix ? extendOverDottedTail(text, span[1]) : span[1];
       if (matches.some((x) => start < x.end && end > x.start)) continue;
-      matches.push({ pattern, start, end, secret });
+      re.lastIndex = Math.max(re.lastIndex, end);
+      matches.push({ pattern, start, end, secret: text.slice(start, end) });
     }
   }
   return matches.sort((a, b) => a.start - b.start);
