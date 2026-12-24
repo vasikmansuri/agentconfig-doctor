@@ -278,3 +278,29 @@ describe('git config discovery', () => {
     });
   });
 });
+
+describe('credential files', () => {
+  it('records credential files and secrets/ by name without reading them', async () => {
+    const root = await makeTree({
+      '.env': 'not read',
+      '.env.example': 'ignored',
+      'certs/server.pem': 'not read',
+      'secrets/token.txt': 'not read',
+      'node_modules/pkg/.env': 'ignored directory',
+      '.claude/settings.json': '{}',
+    });
+    const result = await discover(root);
+    expect(result.credentialFiles).toEqual([
+      { path: '.env', directory: false },
+      { path: 'certs/server.pem', directory: false },
+      { path: 'secrets', directory: true },
+    ]);
+    expect(result.files.map((f) => f.path)).toEqual(['.claude/settings.json']);
+  });
+
+  it('respects --exclude for credential files', async () => {
+    const root = await makeTree({ '.env': 'x', 'fixtures/.env': 'x' });
+    const { credentialFiles } = await discover(root, { exclude: ['fixtures'] });
+    expect(credentialFiles.map((f) => f.path)).toEqual(['.env']);
+  });
+});

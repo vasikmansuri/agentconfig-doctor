@@ -118,6 +118,18 @@ describe('scan command', () => {
     expect(skipped.code).toBe(EXIT.OK);
   });
 
+  it('reports an unprotected .env without ever reading it', async () => {
+    const token = fake.github();
+    const dir = await makeTree({
+      '.claude/settings.json': json({ permissions: { deny: [] } }),
+      '.env': `GITHUB_TOKEN=${token}\n`,
+    });
+    const { stdout, stderr } = await cli(['scan', dir, '--format', 'json', '--fail-on', 'none']);
+    const findings = parse(stdout).findings;
+    expect(findings.map((f) => f.ruleId)).toEqual(['ACD013']);
+    expect(stdout + stderr).not.toContain(token);
+  });
+
   it('applies an explicit config file and rejects invalid ones', async () => {
     const dir = await makeTree({
       '.mcp.json': mcp({ fs: { command: 'node', args: ['s.js', '/'] } }),
@@ -274,7 +286,7 @@ describe('informational commands', () => {
 
   it('keeps rule IDs stable and unique', () => {
     expect(RULES.map((r) => r.id)).toEqual(
-      Array.from({ length: 12 }, (_, i) => `ACD${String(i + 1).padStart(3, '0')}`),
+      Array.from({ length: 13 }, (_, i) => `ACD${String(i + 1).padStart(3, '0')}`),
     );
   });
 });
