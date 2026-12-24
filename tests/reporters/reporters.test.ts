@@ -84,6 +84,24 @@ describe('redaction and escaping in every reporter', () => {
     expect(plain).toContain('\\u{1b}');
   });
 
+  it('redacts every segment of a dotted vendor token in every format', () => {
+    const dotted = fake.gitlabDotted();
+    const tail = dotted.slice(dotted.indexOf('.'));
+    // ACD006 quotes the whole command line of an unpinned package as evidence.
+    const r = report({
+      '.mcp.json': mcp({
+        repo: { command: 'npx', args: ['-y', 'some-server', '--token', dotted] },
+      }),
+    });
+    expect(r.findings.some((f) => f.ruleId === 'ACD001')).toBe(true);
+    expect(r.findings.find((f) => f.ruleId === 'ACD006')?.evidence).toContain('glpat-****');
+    const outputs = [renderJson(r), renderHtml(r), terminal(r, true)];
+    for (const out of outputs) {
+      expect(out).not.toContain(dotted);
+      expect(out).not.toContain(tail);
+    }
+  });
+
   it('escapes all HTML metacharacters', () => {
     expect(escapeHtml(`<a href="x" onclick='y'>&\``)).toBe(
       '&lt;a href=&quot;x&quot; onclick=&#39;y&#39;&gt;&amp;&#96;',

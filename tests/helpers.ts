@@ -62,6 +62,8 @@ export const fake = {
   github: () => ['gh', 'p_', rep('Qz7Wx3Kp9Lm2', 36)].join(''),
   githubFineGrained: () => ['github', '_pat_', rep('Qz7Wx3Kp9Lm2_', 60)].join(''),
   gitlab: () => ['gl', 'pat-', rep('Qz7Wx3Kp9Lm2', 20)].join(''),
+  /** A GitLab token with dot-separated segments after the payload. */
+  gitlabDotted: () => ['gl', 'pat-', rep('Qz7Wx3Kp9Lm2', 38), '.01.', rep('k3m9q2x7a', 9)].join(''),
   anthropic: () => ['sk-', 'ant-', 'api03-', rep('Qz7Wx3Kp9Lm2', 40)].join(''),
   openai: () => ['sk-', 'proj-', rep('Qz7Wx3Kp9Lm2', 40)].join(''),
   aws: () => ['AK', 'IA', rep('QZ7WX3KP9LM2', 16)].join(''),

@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- Redaction: vendor tokens followed by dot-separated segments, such as GitLab tokens of the form `glpat-<payload>.<nn>.<suffix>`, were redacted only up to the first dot, so the rest of the token appeared in every report format. Matches now extend over those segments. Findings for such tokens get a new fingerprint, so a baseline reports them once as new and `baseline update` accepts them again.
 - The README and GitHub Actions guide ran `npx --yes agentconfig-doctor@0.1.0`. The package is published as `@vasikmansuri/agentconfig-doctor`, and the unscoped name belongs to nobody, so whoever registered it could have run code in workflows copied from the docs. The examples now use `@vasikmansuri/agentconfig-doctor@0.1.2`, and a test keeps registry `npx` calls in the docs scoped.
 - The "Running from source" workflow example checked out a tag that does not exist.
 
