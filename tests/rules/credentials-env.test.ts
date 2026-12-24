@@ -39,6 +39,24 @@ describe('ACD001 exposed credentials', () => {
     expect(out).not.toContain(cookieValue);
   });
 
+  it('reports vendor API keys in MCP env blocks once, under ACD001', () => {
+    const keys = [fake.notion(), fake.tavily(), fake.perplexity()];
+    const findings = analyze({
+      '.mcp.json': mcp({
+        notion: { command: 'notion-mcp', env: { NOTION_TOKEN: keys[0] } },
+        tavily: { command: 'tavily-mcp', env: { TAVILY_API_KEY: keys[1] } },
+        perplexity: { command: 'pplx-mcp', env: { PERPLEXITY_API_KEY: keys[2] } },
+      }),
+    });
+    expect(
+      byRule(findings, 'ACD001')
+        .map((f) => f.evidence)
+        .sort(),
+    ).toEqual(['ntn_****', 'pplx-****', 'tvly-****']);
+    expect(byRule(findings, 'ACD004')).toHaveLength(0);
+    for (const key of keys) expect(JSON.stringify(findings)).not.toContain(key);
+  });
+
   it('scans every supported file kind, including prose', () => {
     const secret = fake.anthropic();
     const findings = analyze({
