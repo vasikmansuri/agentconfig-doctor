@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- ACD005 reported false positives on Anthropic's official plugin `.mcp.json` files. The plugin bare-map layout (the server map at the top level, with no `mcpServers` wrapper) is now accepted, and its servers are validated and scanned like wrapped ones instead of being reported as "no servers are defined". An empty-string `url` — a placeholder for a user-configured remote server, as shipped by the official knowledge-work plugins — is now a low-severity note instead of a medium "invalid URL".
+
 - The README and GitHub Actions guide ran `npx --yes agentconfig-doctor@0.1.0`. The package is published as `@vasikmansuri/agentconfig-doctor`, and the unscoped name belongs to nobody, so whoever registered it could have run code in workflows copied from the docs. The examples now use `@vasikmansuri/agentconfig-doctor@0.1.2`, and a test keeps registry `npx` calls in the docs scoped.
 - The "Running from source" workflow example checked out a tag that does not exist.
 
