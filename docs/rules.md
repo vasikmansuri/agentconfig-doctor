@@ -161,3 +161,16 @@ U+200C and U+200D are not reported because they are legitimate in emoji and seve
 - **high:** a subagent with `permissionMode: bypassPermissions`.
 
 A subagent's `tools` list restricts which tools it may use; it does not pre-approve them, so it is not reported. Specific grants such as `Bash(git diff *)` are fine; ACD002 checks their patterns.
+
+<a id="acd013"></a>
+
+### ACD013 Credential file readable by the agent (medium)
+
+Reports a credential file or directory in a project that has Claude Code settings (`.claude/settings.json` or `.claude/settings.local.json`) when no `Read` rule in `permissions.deny` covers it.
+
+- **Files, recognised by name only; their content is never read:** `.env` and `.env.*` (except `.env.example`, `.env.sample`, `.env.template`, `.env.dist`, `.env.default(s)`), `*.pem`, `*.key`, `*.p12`, `*.pfx`, `id_rsa`, `id_dsa`, `id_ecdsa`, `id_ed25519`, `.npmrc`, `.pypirc`, `.netrc`, `credentials.json`, `service-account*.json`, and directories named `secrets`. Directories skipped by default (such as `node_modules`) are not searched.
+- **Coverage** follows the [documented path patterns](https://code.claude.com/docs/en/permissions) for `Read` rules, which use gitignore syntax. A bare name such as `Read(.env)` matches at any depth. `Read(./.env)` and `Read(/.env)` are taken as relative to the project directory, so they cover only the top-level file. `Read(//**/.env)` and a bare `Read` cover everything. `!` negations are applied in order, with the last match winning. Absolute paths and `~/` paths cannot be related to project files, so they are not counted. `Edit` and `Bash` rules do not stop reads.
+- Each file belongs to the closest project directory with settings, and `settings.json` and `settings.local.json` of that project are combined. The finding is reported on the project's `settings.json` and suggests the rule to add, for example `Read(./.env)` or `Read(./secrets/**)`.
+- Deny rules in user-level or managed settings are not visible to the scan, so confidence is medium.
+
+A `Read` deny rule blocks Claude Code's file tools and the Bash commands Claude Code recognises, such as `cat`. The [Claude Code docs](https://code.claude.com/docs/en/permissions) note that some routes remain, for example a script that opens the file itself. For those, enable the [Bash sandbox](https://code.claude.com/docs/en/sandbox-setup) and list the path in `sandbox.filesystem.denyRead`.

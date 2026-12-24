@@ -15,6 +15,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Exec-form hooks (`command` plus `args`) are checked as one command line, in settings and plugins.
 - ACD001 detects Notion (`ntn_`), Tavily (`tvly-`) and Perplexity (`pplx-`) API keys, PyPI tokens (`pypi-`), Supabase secret keys (`sb_secret_`) and Azure Storage account keys (`AccountKey=` in connection strings, except the storage emulator account). These are often pasted into MCP server `env` blocks. Each prefix is taken from the vendor's own documentation (linked in `docs/rules.md`). Other prefixes seen in practice (Groq, xAI, Linear, Figma, Atlassian, SendGrid, Google OAuth, Docker Hub, DigitalOcean, Supabase `sbp_`) are not added, because their vendors do not document them.
 - Remote and submodule URLs are checked for credentials. The scan reads `.git/config` (only that file inside `.git`) and `.gitmodules`, and ACD001 reports tokens and passwords in `url`, `pushurl`, `insteadOf` and `http.extraHeader` settings. Agents print these URLs when they run `git remote -v`, which copies the token into the session. New kind `git-config`; `--no-git-config` skips `.git/config`.
+- ACD013 (new): a credential file (`.env`, private keys, `.npmrc`, `credentials.json`, `secrets/` and similar) in a project with Claude Code settings that no `Read` rule in `permissions.deny` covers. Files are recognised by name and never read. The finding suggests the deny rule to add and points to the Bash sandbox's `denyRead` for routes a deny rule does not cover.
 
 ### Fixed
 
