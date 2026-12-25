@@ -50,7 +50,10 @@ jobs:
   cross-platform:
     name: Test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    # The job timeout also counts time spent waiting for a runner. Hosted macOS
+    # runners can queue for more than 15 minutes under GitHub's capacity limits,
+    # which cancelled jobs before any step ran. The tests take about a minute.
+    timeout-minutes: ${{ matrix.os == 'macos-latest' && 45 || 15 }}
     strategy:
       fail-fast: false
       matrix:
