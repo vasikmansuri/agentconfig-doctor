@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-25
+
 ### Added
 
 - `--format sarif` for `scan` and `check-mcp`: a SARIF 2.1.0 log for GitHub code scanning, with GitHub `security-severity` scores, line-independent fingerprints and baseline state. Paths are relative to the working directory, so scans of a sub-directory map to the right files. See `docs/sarif.md`.
@@ -16,6 +18,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - Redaction: vendor tokens followed by dot-separated segments, such as GitLab tokens of the form `glpat-<payload>.<nn>.<suffix>`, were redacted only up to the first dot, so the rest of the token appeared in every report format. Matches now extend over those segments. Findings for such tokens get a new fingerprint, so a baseline reports them once as new and `baseline update` accepts them again.
 - The README and GitHub Actions guide ran `npx --yes agentconfig-doctor@0.1.0`. The package is published as `@vasikmansuri/agentconfig-doctor`, and the unscoped name belongs to nobody, so whoever registered it could have run code in workflows copied from the docs. The examples now use `@vasikmansuri/agentconfig-doctor@0.1.2`, and a test keeps registry `npx` calls in the docs scoped.
 - The "Running from source" workflow example checked out a tag that does not exist.
+
+### Changed
+
+- The package's funding link points to GitHub Sponsors.
 
 ## [0.1.2] - 2026-10-24
 
@@ -46,7 +52,8 @@ First public version.
 - Documented exit codes 0–4, plus `--fail-on`, `--fail-if-empty`, `--include`, `--exclude` and `--max-file-size`.
 - Safe file handling: symlink boundary checks, size limits, binary detection, and terminal and HTML escaping.
 
-[Unreleased]: https://github.com/vasikmansuri/agentconfig-doctor/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/vasikmansuri/agentconfig-doctor/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/vasikmansuri/agentconfig-doctor/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/vasikmansuri/agentconfig-doctor/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/vasikmansuri/agentconfig-doctor/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/vasikmansuri/agentconfig-doctor/releases/tag/v0.1.0

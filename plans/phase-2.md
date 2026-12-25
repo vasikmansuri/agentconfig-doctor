@@ -6,7 +6,7 @@ Status: draft, 2026-12-24. Covers releases 0.2.0 to 0.6.0. Not a commitment; the
 
 | Area               | State                                                                                                                                                       |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Released           | 0.1.2 on npm. Tags `v0.1.0` to `v0.1.2` have GitHub Releases (created 2026-12-24).                                                                          |
+| Released           | 0.2.0 on npm (2026-12-25). Every tag has a GitHub Release.                                                                                                  |
 | Ready, not merged  | Stacked PRs #17 (SARIF) → #18 (skills, commands, subagents) → #19 (plugins), rebased on `main` on 2026-12-24.                                               |
 | Outside PRs        | #26 (docs: `~/.claude.json` is not scannable yet) and #28 (fix for #25, changes requested: accept the bare map only inside plugins).                        |
 | Open issues        | #20 `--since`, #21 GitHub Action, #22 Gemini CLI, #24 `~/.claude.json`, #25 ACD005 false positives on official plugin files, and #39 to #46 from this plan. |
