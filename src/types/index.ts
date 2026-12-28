@@ -121,6 +121,13 @@ export interface SkippedFile {
   reason: string;
 }
 
+/** A credential file or directory found by name. Its content is never read. */
+export interface CredentialFile {
+  /** POSIX path relative to the scan root. */
+  path: string;
+  directory: boolean;
+}
+
 export interface DiscoveredFile {
   path: string;
   absolutePath: string;
