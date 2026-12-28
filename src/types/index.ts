@@ -25,6 +25,7 @@ export const CONFIG_KINDS = [
   'claude-plugin-manifest',
   'claude-plugin-hooks',
   'claude-marketplace',
+  'git-config',
 ] as const;
 export type ConfigKind = (typeof CONFIG_KINDS)[number];
 

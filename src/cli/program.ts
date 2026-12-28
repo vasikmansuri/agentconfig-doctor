@@ -54,6 +54,7 @@ interface CommonOptions {
   verbose?: boolean;
   color: boolean;
   failIfEmpty?: boolean;
+  gitConfig?: boolean;
 }
 
 interface ReportOptions extends CommonOptions {
@@ -83,6 +84,7 @@ function addCommonOptions(cmd: Command): Command {
     )
     .option('--config <file>', 'agentconfig-doctor config file (never loaded implicitly)')
     .option('--max-file-size <bytes>', 'skip files larger than this (default 1048576)', parseSize)
+    .option('--no-git-config', 'do not read .git/config (remote URLs are checked for credentials)')
     .option('--fail-if-empty', `exit with code ${EXIT.NO_FILES} when no supported files are found`)
     .option('--no-color', 'disable coloured output')
     .option('--verbose', 'show scanned files, explanations, confidence and fingerprints');
@@ -95,6 +97,7 @@ async function scanOptionsFrom(opts: CommonOptions): Promise<ScanOptions> {
     config: opts.config ? await loadConfig(opts.config) : DEFAULT_CONFIG,
   };
   if (opts.maxFileSize !== undefined) options.maxFileSize = opts.maxFileSize;
+  if (opts.gitConfig === false) options.gitConfig = false;
   return options;
 }
 

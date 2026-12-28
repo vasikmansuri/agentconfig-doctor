@@ -210,6 +210,7 @@ export const riskyCommands: Rule = {
   check(ctx) {
     const findings: RuleFinding[] = [];
     for (const doc of ctx.documents) {
+      if (doc.kind === 'git-config') continue;
       for (const source of commandSources(doc)) {
         const resolvedCommand = source.resolved
           ? truncate(scrubSecrets(source.resolved), 300)

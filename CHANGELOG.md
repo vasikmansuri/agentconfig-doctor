@@ -14,6 +14,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - ACD008 reports invalid JSON in plugin files and a plugin `hooks.json` without the `"hooks"` wrapper, which Claude Code fails to load.
 - Exec-form hooks (`command` plus `args`) are checked as one command line, in settings and plugins.
 - ACD001 detects Notion (`ntn_`), Tavily (`tvly-`) and Perplexity (`pplx-`) API keys, PyPI tokens (`pypi-`), Supabase secret keys (`sb_secret_`) and Azure Storage account keys (`AccountKey=` in connection strings, except the storage emulator account). These are often pasted into MCP server `env` blocks. Each prefix is taken from the vendor's own documentation (linked in `docs/rules.md`). Other prefixes seen in practice (Groq, xAI, Linear, Figma, Atlassian, SendGrid, Google OAuth, Docker Hub, DigitalOcean, Supabase `sbp_`) are not added, because their vendors do not document them.
+- Remote and submodule URLs are checked for credentials. The scan reads `.git/config` (only that file inside `.git`) and `.gitmodules`, and ACD001 reports tokens and passwords in `url`, `pushurl`, `insteadOf` and `http.extraHeader` settings. Agents print these URLs when they run `git remote -v`, which copies the token into the session. New kind `git-config`; `--no-git-config` skips `.git/config`.
 
 ### Fixed
 
