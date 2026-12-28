@@ -91,10 +91,10 @@ function textCommandSources(doc: ConfigDocument & { format: 'text' }): CommandSo
   return sources;
 }
 
-function commandSources(doc: ConfigDocument): CommandSource[] {
+function commandSources(doc: ConfigDocument, docs: readonly ConfigDocument[]): CommandSource[] {
   if (doc.format === 'text') return textCommandSources(doc);
   const sources: CommandSource[] = [];
-  for (const server of getMcpServers(doc)) {
+  for (const server of getMcpServers(doc, docs)) {
     if (server.command !== undefined) {
       const text = commandLine(server);
       const resolved = resolveInterpolation(text, doc.kind);
@@ -211,7 +211,7 @@ export const riskyCommands: Rule = {
     const findings: RuleFinding[] = [];
     for (const doc of ctx.documents) {
       if (doc.kind === 'git-config') continue;
-      for (const source of commandSources(doc)) {
+      for (const source of commandSources(doc, ctx.documents)) {
         const resolvedCommand = source.resolved
           ? truncate(scrubSecrets(source.resolved), 300)
           : undefined;
@@ -249,7 +249,7 @@ export const riskyCommands: Rule = {
           );
         }
       }
-      for (const server of getMcpServers(doc)) {
+      for (const server of getMcpServers(doc, ctx.documents)) {
         if (server.command && isShellWrapper(server.command, server.args)) {
           const text = commandLine(server);
           const resolved = resolveInterpolation(text, doc.kind);

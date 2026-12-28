@@ -1,7 +1,13 @@
 import { z } from 'zod';
-import type { ConfigKind, JsonDocument, JsonPath } from '../types/index.js';
+import type { ConfigDocument, ConfigKind, JsonDocument, JsonPath } from '../types/index.js';
 import { isRecord } from '../util/text.js';
-import { isMcpDocument, normaliseTransport, serversKey } from './mcp-model.js';
+import {
+  isAtPluginRoot,
+  isBareServerMap,
+  isMcpDocument,
+  normaliseTransport,
+  serversKey,
+} from './mcp-model.js';
 import { findingFor, type Rule, type RuleFinding } from './types.js';
 
 type McpKind = 'claude-mcp' | 'cursor-mcp' | 'vscode-mcp';
@@ -38,7 +44,7 @@ function pathLabel(path: JsonPath): string {
   return path.map((p, i) => (typeof p === 'number' ? `[${p}]` : i === 0 ? p : `.${p}`)).join('');
 }
 
-function validateDocument(doc: JsonDocument): RuleFinding[] {
+function validateDocument(doc: JsonDocument, docs: readonly ConfigDocument[]): RuleFinding[] {
   const findings: RuleFinding[] = [];
   const add = (
     message: string,
@@ -81,21 +87,32 @@ function validateDocument(doc: JsonDocument): RuleFinding[] {
     return findings;
   }
   const otherKey = key === 'servers' ? 'mcpServers' : 'servers';
-  if (!(key in root)) {
+  let container: Record<string, unknown>;
+  let prefix: JsonPath = [key];
+  if (key in root) {
+    const wrapped = root[key];
+    if (!isRecord(wrapped)) {
+      add(
+        `"${key}" must be an object mapping server names to definitions, got ${describeValue(wrapped)}.`,
+        [key],
+        'container-type',
+      );
+      return findings;
+    }
+    container = wrapped;
+  } else if (kind === 'claude-mcp' && isBareServerMap(root) && isAtPluginRoot(doc, docs)) {
+    // Plugin bare-map layout at a plugin root: the top level is the server
+    // map, so the servers are defined — just not wrapped in a "mcpServers"
+    // object. A bare map outside a plugin root falls through to the
+    // missing-container finding below.
+    container = root;
+    prefix = [];
+  } else {
     const hint =
       otherKey in root
         ? ` The file uses "${otherKey}", which is the ${otherKey === 'servers' ? 'VS Code' : 'Claude Code/Cursor'} key; this client expects "${key}".`
         : '';
     add(`Missing "${key}" object, so no servers are defined.${hint}`, [], 'missing-container');
-    return findings;
-  }
-  const container = root[key];
-  if (!isRecord(container)) {
-    add(
-      `"${key}" must be an object mapping server names to definitions, got ${describeValue(container)}.`,
-      [key],
-      'container-type',
-    );
     return findings;
   }
 
@@ -119,7 +136,7 @@ function validateDocument(doc: JsonDocument): RuleFinding[] {
   }
 
   for (const [name, def] of Object.entries(container)) {
-    const base: JsonPath = [key, name];
+    const base: JsonPath = [...prefix, name];
     const k = `server:${name}`;
     if (name.trim() === '') add('Server name is empty.', base, `${k}:empty-name`);
     if (!isRecord(def)) {
@@ -264,10 +281,22 @@ function validateUrl(
   name: string,
   path: JsonPath,
   k: string,
-  add: (message: string, path: JsonPath, key: string) => void,
+  add: (message: string, path: JsonPath, key: string, severity?: 'medium' | 'low') => void,
 ): void {
   // URLs built from variables cannot be validated statically.
   if (url.includes('${')) return;
+  // An empty URL is a placeholder for a user-configured remote server (the
+  // shape Anthropic's official knowledge-work plugins ship), not a malformed
+  // URL, so it is reported separately at low severity.
+  if (url.trim() === '') {
+    add(
+      `Server "${name}" has an empty URL (placeholder or disabled server?).`,
+      path,
+      `${k}:empty-url`,
+      'low',
+    );
+    return;
+  }
   let parsed: URL;
   try {
     parsed = new URL(url);
@@ -297,6 +326,8 @@ export const invalidMcp: Rule = {
   remediation:
     'Fix the field as described. See docs/supported-formats.md for the documented structure of each file.',
   check(ctx) {
-    return ctx.documents.filter(isMcpDocument).flatMap(validateDocument);
+    return ctx.documents
+      .filter(isMcpDocument)
+      .flatMap((doc) => validateDocument(doc, ctx.documents));
   },
 };

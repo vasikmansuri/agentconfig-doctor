@@ -277,7 +277,7 @@ export const suspiciousServers: Rule = {
   check(ctx) {
     const findings: RuleFinding[] = [];
     for (const doc of ctx.documents) {
-      for (const server of getMcpServers(doc)) {
+      for (const server of getMcpServers(doc, ctx.documents)) {
         const observations = [
           ...localObservations(server),
           ...remoteObservations(server, ctx.config.allowedHosts),

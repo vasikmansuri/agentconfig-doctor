@@ -39,7 +39,9 @@ export const riskyCombinations: Rule = {
       if (settings.enableAllProjectMcpServers === true) {
         const mcpPath = projectDir ? `${projectDir}/.mcp.json` : '.mcp.json';
         const mcpDoc = ctx.documents.find((d) => d.path === mcpPath);
-        const local = (mcpDoc ? getMcpServers(mcpDoc) : []).filter((s) => s.command !== undefined);
+        const local = (mcpDoc ? getMcpServers(mcpDoc, ctx.documents) : []).filter(
+          (s) => s.command !== undefined,
+        );
         findings.push(
           findingFor(doc, {
             severity: local.length > 0 ? 'high' : 'medium',

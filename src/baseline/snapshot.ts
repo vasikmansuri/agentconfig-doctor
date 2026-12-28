@@ -100,7 +100,7 @@ export function snapshotPermissions(documents: readonly ConfigDocument[]): Permi
       settings[doc.path] = snap;
     } else if (isMcpDocument(doc) && doc.parseErrors.length === 0) {
       const servers: Record<string, string> = {};
-      for (const server of getMcpServers(doc).sort((a, b) => byString(a.name, b.name))) {
+      for (const server of getMcpServers(doc, documents).sort((a, b) => byString(a.name, b.name))) {
         servers[server.name] = serverFingerprint(server);
       }
       mcpServers[doc.path] = servers;

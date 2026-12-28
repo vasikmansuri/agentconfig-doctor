@@ -56,7 +56,7 @@ export const duplicateServers: Rule = {
         }
       }
       const byLower = new Map<string, string[]>();
-      for (const server of getMcpServers(doc)) {
+      for (const server of getMcpServers(doc, ctx.documents)) {
         const lower = server.name.toLowerCase();
         byLower.set(lower, [...(byLower.get(lower) ?? []), server.name]);
       }
@@ -78,7 +78,7 @@ export const duplicateServers: Rule = {
 
     // Same name, different definition, across the files of one project.
     const byName = new Map<string, McpServer[]>();
-    for (const server of mcpDocs.flatMap(getMcpServers)) {
+    for (const server of mcpDocs.flatMap((d) => getMcpServers(d, ctx.documents))) {
       const group = `${mcpProjectDir(server.doc.path, server.doc.kind)}\u0000${server.name}`;
       byName.set(group, [...(byName.get(group) ?? []), server]);
     }

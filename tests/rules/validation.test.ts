@@ -134,6 +134,101 @@ describe('ACD005 invalid MCP configuration', () => {
       '"inputs" must be an array.',
     ]);
   });
+
+  it('accepts the plugin bare-map layout at a plugin root (top level is the server map)', () => {
+    const findings = analyze({
+      '.claude-plugin/plugin.json': json({ name: 'demo' }),
+      '.mcp.json': json({
+        firebase: { command: 'npx', args: ['-y', 'firebase-tools@latest', 'mcp'] },
+        remote: { type: 'http', url: 'https://x.dev/mcp' },
+      }),
+    });
+    expect(byRule(findings, 'ACD005')).toEqual([]);
+  });
+
+  it('accepts the plugin bare-map layout in a nested plugin root', () => {
+    const findings = analyze({
+      'plugins/demo/.claude-plugin/plugin.json': json({ name: 'demo' }),
+      'plugins/demo/.mcp.json': json({
+        firebase: { command: 'npx', args: ['-y', 'firebase-tools@latest', 'mcp'] },
+      }),
+      'other/.mcp.json': json({
+        firebase: { command: 'npx', args: ['-y', 'firebase-tools@latest', 'mcp'] },
+      }),
+    });
+    const acd005 = byRule(findings, 'ACD005');
+    expect(acd005).toHaveLength(1);
+    expect(acd005[0]).toMatchObject({ file: 'other/.mcp.json' });
+    expect(acd005[0]!.message).toMatch(/Missing "mcpServers" object, so no servers are defined/);
+  });
+
+  it('reports a bare map at a project root as a missing wrapper', () => {
+    expect(
+      messages(
+        { '.mcp.json': json({ bad: { type: 'http', url: 'https://x.dev/mcp' } }) },
+        'ACD005',
+      ),
+    ).toEqual(['Missing "mcpServers" object, so no servers are defined.']);
+  });
+
+  it('still validates servers defined in the bare-map layout', () => {
+    expect(
+      messages(
+        {
+          '.claude-plugin/plugin.json': json({ name: 'demo' }),
+          '.mcp.json': json({ bad: { type: 'http', url: 'not a url' } }),
+        },
+        'ACD005',
+      ),
+    ).toEqual(['Server "bad" has an invalid URL.']);
+  });
+
+  it('does not mistake other top-level objects for a bare server map', () => {
+    expect(
+      messages({ '.mcp.json': json({ name: 'my-plugin', version: '1.0.0' }) }, 'ACD005')[0],
+    ).toMatch(/Missing "mcpServers" object, so no servers are defined/);
+  });
+
+  it('reports an empty URL as a low-severity placeholder note', () => {
+    const findings = byRule(
+      analyze({ '.mcp.json': mcp({ gmail: { type: 'http', url: '' } }) }),
+      'ACD005',
+    );
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({ severity: 'low' });
+    expect(findings[0]!.message).toBe(
+      'Server "gmail" has an empty URL (placeholder or disabled server?).',
+    );
+  });
+});
+
+describe('bare-map plugin .mcp.json across rules', () => {
+  it('reports a literal env secret under ACD004 (redacted) at a plugin root, and not outside one', () => {
+    // Built from fragments, as in tests/helpers.ts, so no complete
+    // credential-shaped literal is committed to the repository.
+    const secret = ['literal', '-secret', '-value', '-987654321'].join('');
+    const bareMap = json({
+      demo: { command: 'npx', args: ['-y', 'demo@1.0.0'], env: { API_KEY: secret } },
+    });
+
+    const atPluginRoot = byRule(
+      analyze({
+        '.claude-plugin/plugin.json': json({ name: 'demo' }),
+        '.mcp.json': bareMap,
+      }),
+      'ACD004',
+    );
+    expect(atPluginRoot).toHaveLength(1);
+    expect(atPluginRoot[0]).toMatchObject({ file: '.mcp.json' });
+    expect(atPluginRoot[0]!.message).toBe(
+      'MCP server "demo" sets variable "API_KEY" to a literal value instead of a variable reference.',
+    );
+    expect(atPluginRoot[0]!.evidence).toBe(`API_KEY = **** (${secret.length} chars)`);
+    expect(JSON.stringify(atPluginRoot)).not.toContain(secret);
+
+    const outsidePluginRoot = byRule(analyze({ '.mcp.json': bareMap }), 'ACD004');
+    expect(outsidePluginRoot).toEqual([]);
+  });
 });
 
 describe('ACD007 duplicate server names', () => {

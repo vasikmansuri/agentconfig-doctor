@@ -81,7 +81,7 @@ export const envLiterals: Rule = {
     };
 
     for (const doc of ctx.documents) {
-      for (const server of getMcpServers(doc)) {
+      for (const server of getMcpServers(doc, ctx.documents)) {
         inspect(doc, server.env, [...server.path, 'env'], `MCP server "${server.name}"`, false);
         inspect(
           doc,
