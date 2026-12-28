@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-28
+
 ### Added
 
 - Claude Code skills (`.claude/skills/<name>/SKILL.md`), custom commands (`.claude/commands/**/*.md`) and subagents (`.claude/agents/**/*.md`) are scanned. ACD001 and ACD011 apply as for other text files.
@@ -21,6 +23,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - ACD005 reported false positives on Anthropic's official plugin `.mcp.json` files. The plugin bare-map layout (the server map at the top level, with no `mcpServers` wrapper) is now accepted when the file sits at a plugin root (a directory with a `.claude-plugin/plugin.json` manifest), and its servers are validated and scanned like wrapped ones instead of being reported as "no servers are defined"; a bare map outside a plugin root is still reported as a missing wrapper. An empty-string `url` — a placeholder for a user-configured remote server, as shipped by the official knowledge-work plugins — is now a low-severity note instead of a medium "invalid URL".
 - ACD007 no longer compares MCP servers of different projects or plugins in one repository. It now compares `.mcp.json`, `.cursor/mcp.json` and `.vscode/mcp.json` of the same directory, which are the files clients load together.
+
+### Changed
+
+- The `commander` dependency is updated to 15.1.0.
 
 ## [0.2.0] - 2026-12-25
 
@@ -70,7 +76,8 @@ First public version.
 - Documented exit codes 0–4, plus `--fail-on`, `--fail-if-empty`, `--include`, `--exclude` and `--max-file-size`.
 - Safe file handling: symlink boundary checks, size limits, binary detection, and terminal and HTML escaping.
 
-[Unreleased]: https://github.com/vasikmansuri/agentconfig-doctor/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/vasikmansuri/agentconfig-doctor/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/vasikmansuri/agentconfig-doctor/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/vasikmansuri/agentconfig-doctor/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/vasikmansuri/agentconfig-doctor/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/vasikmansuri/agentconfig-doctor/compare/v0.1.0...v0.1.1
