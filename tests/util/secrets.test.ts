@@ -24,6 +24,11 @@ const cases: [string, string][] = [
   ['google-api-key', fake.google()],
   ['npm-token', fake.npm()],
   ['huggingface-token', fake.huggingface()],
+  ['notion-token', fake.notion()],
+  ['tavily-api-key', fake.tavily()],
+  ['perplexity-api-key', fake.perplexity()],
+  ['pypi-token', fake.pypi()],
+  ['supabase-secret-key', fake.supabaseSecret()],
   ['jwt', fake.jwt()],
   ['private-key', fake.privateKey()],
   ['slack-webhook', fake.slackWebhook()],
@@ -42,6 +47,7 @@ describe('findSecrets', () => {
       'url-credentials',
       'bearer-token',
       'gitlab-session-cookie',
+      'azure-storage-account-key',
     ]);
     for (const p of SECRET_PATTERNS) expect(tested.has(p.id), p.id).toBe(true);
   });
@@ -245,6 +251,90 @@ describe('GitLab token prefixes', () => {
     expect(findSecrets('_gitlab_session=${GITLAB_SESSION}')).toHaveLength(0);
     expect(findSecrets('_gitlab_session=<your-session-cookie>')).toHaveLength(0);
     expect(findSecrets('_gitlab_session=short')).toHaveLength(0);
+  });
+});
+
+describe('API keys common in MCP server env blocks', () => {
+  const keys: [string, () => string, string][] = [
+    ['notion-token', fake.notion, 'ntn_****'],
+    ['tavily-api-key', fake.tavily, 'tvly-****'],
+    ['perplexity-api-key', fake.perplexity, 'pplx-****'],
+  ];
+
+  it.each(keys)(
+    'detects %s in an MCP env block and redacts it to the prefix',
+    (id, make, redacted) => {
+      const key = make();
+      const text = `{"env": {"API_KEY": "${key}"}}`;
+      const [m] = findSecrets(text);
+      expect(m!.pattern.id).toBe(id);
+      expect(m!.secret).toBe(key);
+      expect(redactSecret(m!.secret, m!.pattern)).toBe(redacted);
+      expect(scrubSecrets(text)).toBe(`{"env": {"API_KEY": "${redacted}"}}`);
+    },
+  );
+
+  it.each(keys)('detects %s in a bearer header and in prose', (id, make, redacted) => {
+    const key = make();
+    expect(findSecrets(`Authorization: Bearer ${key}`).map((m) => m.pattern.id)).toEqual([id]);
+    expect(scrubSecrets(`Use ${key}.`)).toBe(`Use ${redacted}.`);
+  });
+
+  it('ignores the documented placeholders, model IDs and short values', () => {
+    for (const text of [
+      'tvly-YOUR_API_KEY',
+      'NOTION_API_KEY=ntn_...',
+      'pplx-1234567890abcdef',
+      'model: pplx-decider-latest',
+      'model: pplx-7b-online-chat-model-v2',
+      ['nt', 'n_', 'short123'].join(''),
+      'tvly-${TAVILY_API_KEY}',
+    ]) {
+      expect(findSecrets(text), text).toEqual([]);
+    }
+  });
+
+  it('does not treat other ntn_ or pplx- identifiers with underscores as keys', () => {
+    expect(findSecrets('const ntn_settings_for_workspace_page = 1')).toEqual([]);
+  });
+});
+
+describe('PyPI, Supabase and Azure Storage credentials', () => {
+  it('detects PyPI tokens of the documented minimum length and redacts to the prefix', () => {
+    const token = fake.pypi();
+    const [m] = findSecrets(`password = ${token}`);
+    expect(m!.pattern.id).toBe('pypi-token');
+    expect(redactSecret(m!.secret, m!.pattern)).toBe('pypi-****');
+    expect(findSecrets(token.slice(0, 'pypi-'.length + 84))).toEqual([]);
+    expect(findSecrets('pip install pypi-simple-index')).toEqual([]);
+  });
+
+  it('detects Supabase secret keys but not publishable keys', () => {
+    const key = fake.supabaseSecret();
+    const [m] = findSecrets(`SUPABASE_SECRET_KEY=${key}`);
+    expect(m!.pattern.id).toBe('supabase-secret-key');
+    expect(redactSecret(m!.secret, m!.pattern)).toBe('sb_secret_****');
+    expect(findSecrets(['sb_', 'publishable_', 'Qz7Wx3Kp9Lm2Qz7Wx3Kp9Lm2'].join(''))).toEqual([]);
+    expect(findSecrets('sb_secret_...')).toEqual([]);
+  });
+
+  it('detects an Azure Storage account key and redacts only the key', () => {
+    const key = fake.azureAccountKey();
+    const conn = `DefaultEndpointsProtocol=https;AccountName=prodacct;AccountKey=${key};EndpointSuffix=core.windows.net`;
+    const [m] = findSecrets(conn);
+    expect(m!.pattern.id).toBe('azure-storage-account-key');
+    expect(m!.secret).toBe(key);
+    const scrubbed = scrubSecrets(conn);
+    expect(scrubbed).not.toContain(key);
+    expect(scrubbed).toContain('AccountName=prodacct;AccountKey=');
+    expect(scrubbed).toContain(';EndpointSuffix=core.windows.net');
+  });
+
+  it('ignores Azure placeholders and the storage emulator account', () => {
+    const key = fake.azureAccountKey();
+    expect(findSecrets('AccountKey=<account-key>')).toEqual([]);
+    expect(findSecrets('AccountName=myAccountName;AccountKey=myAccountKey')).toEqual([]);
+    expect(findSecrets(`AccountName=devstoreaccount1;AccountKey=${key}`)).toEqual([]);
   });
 });
 

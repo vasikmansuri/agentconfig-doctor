@@ -13,6 +13,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Claude Code plugins: inside a directory with `.claude-plugin/plugin.json`, the plugin's `hooks/hooks.json`, `skills/`, `commands/` and `agents/` are scanned. ACD002 checks plugin hooks, inline manifest hooks and MCP servers, and marketplace `"source": "command"` install commands; ACD003, ACD004 and ACD006 check inline plugin MCP servers. New kinds `claude-plugin-manifest`, `claude-plugin-hooks` and `claude-marketplace`.
 - ACD008 reports invalid JSON in plugin files and a plugin `hooks.json` without the `"hooks"` wrapper, which Claude Code fails to load.
 - Exec-form hooks (`command` plus `args`) are checked as one command line, in settings and plugins.
+- ACD001 detects Notion (`ntn_`), Tavily (`tvly-`) and Perplexity (`pplx-`) API keys, PyPI tokens (`pypi-`), Supabase secret keys (`sb_secret_`) and Azure Storage account keys (`AccountKey=` in connection strings, except the storage emulator account). These are often pasted into MCP server `env` blocks. Each prefix is taken from the vendor's own documentation (linked in `docs/rules.md`). Other prefixes seen in practice (Groq, xAI, Linear, Figma, Atlassian, SendGrid, Google OAuth, Docker Hub, DigitalOcean, Supabase `sbp_`) are not added, because their vendors do not document them.
 
 ### Fixed
 
