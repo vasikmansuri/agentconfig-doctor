@@ -202,6 +202,35 @@ describe('ACD005 invalid MCP configuration', () => {
   });
 });
 
+describe('bare-map plugin .mcp.json across rules', () => {
+  it('reports a literal env secret under ACD004 (redacted) at a plugin root, and not outside one', () => {
+    // Built from fragments, as in tests/helpers.ts, so no complete
+    // credential-shaped literal is committed to the repository.
+    const secret = ['literal', '-secret', '-value', '-987654321'].join('');
+    const bareMap = json({
+      demo: { command: 'npx', args: ['-y', 'demo@1.0.0'], env: { API_KEY: secret } },
+    });
+
+    const atPluginRoot = byRule(
+      analyze({
+        '.claude-plugin/plugin.json': json({ name: 'demo' }),
+        '.mcp.json': bareMap,
+      }),
+      'ACD004',
+    );
+    expect(atPluginRoot).toHaveLength(1);
+    expect(atPluginRoot[0]).toMatchObject({ file: '.mcp.json' });
+    expect(atPluginRoot[0]!.message).toBe(
+      'MCP server "demo" sets variable "API_KEY" to a literal value instead of a variable reference.',
+    );
+    expect(atPluginRoot[0]!.evidence).toBe(`API_KEY = **** (${secret.length} chars)`);
+    expect(JSON.stringify(atPluginRoot)).not.toContain(secret);
+
+    const outsidePluginRoot = byRule(analyze({ '.mcp.json': bareMap }), 'ACD004');
+    expect(outsidePluginRoot).toEqual([]);
+  });
+});
+
 describe('ACD007 duplicate server names', () => {
   it('reports duplicate keys and case collisions within a file', () => {
     const m = messages(
